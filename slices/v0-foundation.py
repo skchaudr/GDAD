@@ -278,7 +278,7 @@ derive:
   (node, attempt) is never registered by any attempt_started in events -> 'orphan_record', nodes [node].
   Both are otherwise ignored. Among receipts for the latest attempt, the chosen receipt is the one with the
   greatest Date.parse(at); on a tie, the later one in the array.
-- state of a node with no registered attempt: 'not_started', attempts 0, provisional false, and attempt,
+- state of a node with no registered attempt: 'not_started', attempts 0, provisional true, and attempt,
   executor, result, receipt, decision, lastActivity and lastEventAt not set.
 - state otherwise, first match wins:
   1. decision set -> 'accepted', 'rejected', 'deferred' or 'abandoned' (from accept, reject, defer,
@@ -290,7 +290,7 @@ derive:
   6. verdict 'pass' -> 'evaluated_pass'; 'fail' -> 'evaluated_fail'; 'unevaluated' -> 'unevaluated'.
 - result, receipt (the chosen one, even when unmatched), decision and lastActivity are set whenever they
   exist, whatever the state.
-- provisional = attempts > 0 and state !== 'accepted'.
+- provisional = state !== 'accepted' (the owner's definition: provisional means not accepted by the human).
 - Findings in input order: event findings in array order, then receipt findings in array order.
 - Never mutates its inputs.
 
@@ -333,14 +333,14 @@ creates a file that does not exist. Public surface:
   export function renderNode(input: NodeInput): string
   export function writeNode(dir: string, input: NodeInput): { ok: true; file: string } | { ok: false; problems: string[] }
 
-validateNodeInput returns every problem, one plain sentence each, in this order, [] when valid:
-- id does not match /^[A-Za-z0-9][A-Za-z0-9._-]*$/ (it becomes a file name).
-- title is empty after trim; scope is empty after trim.
-- an empty string in depends_on or milestones (named by index); depends_on lists the same id twice;
-  depends_on lists the node's own id.
-- an acceptance criterion with an empty id or empty criterion (by index); two criteria share an id.
-It does not check whether depends_on ids exist: dependencies on missing ids are allowed and reported by
-the graph.
+validateNodeInput returns the problems that would make the file unwritable or unreadable, one plain
+sentence each, [] when valid:
+- id does not match /^[A-Za-z0-9][A-Za-z0-9._-]*$/ (it becomes a file name, and the reader requires a
+  non-empty id).
+- an acceptance criterion whose id is empty (the reader requires a non-empty criterion id), named by index.
+It refuses nothing else. Empty titles, self or repeated dependencies, dependencies on missing ids and
+repeated criterion ids are written as given: the reader and the graph report them as findings for the
+human.
 
 renderNode(input): the YAML text of the document { node: { id, title, why, depends_on, scope,
 acceptance_criteria, milestones } } produced with `stringify` from 'yaml' with default options, keys in
@@ -479,14 +479,20 @@ Usage (the usage line, printed on err for any usage error, then return 2):
 Parse flags with parseArgs from 'node:util' (strict, allowPositionals). Unknown command, unknown flag,
 missing positional or missing required flag -> usage error.
 
-Exit codes: 0 success (findings do not change this); 1 duplicate node ids, graph not built; 2 usage error,
-unreadable nodes directory, unknown node id, refused write.
+Exit codes: 0 success (findings do not change this); 1 duplicate node ids, graph not built (status and
+show only); 2 usage error, unreadable file or directory, unknown node id for show, refused write.
 
-Loading (every command): loadNodes(<root>/nodes). If it throws: err "gdad: cannot read <nodes dir>:
-<error message>", return 2 — except for `new`, which treats a nodes directory that does not exist (ENOENT)
-as empty. Then buildGraph. If ok is false: out the findingsBlock of the loadNodes findings then the
-duplicate_id findings, err "gdad: duplicate node ids; graph not built", return 1. Then readJournal,
-readReceipts and derive over the graph's node ids. done = (id) => isDone(statuses.get(id)!).
+A failure blocks only the commands that depend on it. Record commands (start, result, activity and the
+decisions) never read node files: an executor's or a human's record is written whatever state the node
+files are in, and problems with it appear as findings in the next `status`.
+
+Any throw from loadNodes, readJournal or readReceipts: err "gdad: cannot read <path>: <error message>",
+return 2. Any throw from writeNode: err "gdad: cannot write <nodes dir>: <error message>", return 2.
+
+Loading for status and show: loadNodes(<root>/nodes), then buildGraph. If ok is false: out the
+findingsBlock of the loadNodes findings then the duplicate_id findings, err "gdad: duplicate node ids;
+graph not built", return 1. Then readJournal, readReceipts and derive over the graph's node ids.
+done = (id) => isDone(statuses.get(id)!).
 
 The ViewInput: graph; statuses; eligible = frontier(graph, done); activity = activityState for each
 status whose state is 'running', non-null results only, with deps.now() and deps.isAlive; findings in this
@@ -499,24 +505,29 @@ Commands:
   renderDetail. Return 0.
 - `new --id <id> --title <t> --scope <s> [--why <w>] [--depends-on <id>]... [--criterion <text>]...
   [--milestone <text>]...`: --id, --title and --scope required. Criteria get ids "1", "2", ... in the
-  order given. If a loaded node already has the id: err "gdad: node <id> already exists (<its file>)",
-  return 2. writeNode(<root>/nodes, input); on ok false err "gdad: " + each problem, return 2. On ok: out
-  "created <file>". Then load and build again; if the new node has findings (finding nodes include the
-  id), out their findingsBlock. Return 0.
-- `start <id> --executor <name> [--attempt <a>] [--base <commit>]`: unknown id -> 2 as for show. attempt
-  defaults to "<id>-<n>" where n = the node's status.attempts + 1. If that attempt was already started
-  for the node (an attempt_started event with that node and attempt exists): err "gdad: attempt <a> of
-  <id> already started", return 2. Append { v: 1, type: 'attempt_started', at: deps.now().toISOString(),
-  node, attempt, executor, base_commit when given }. out "started <attempt> on <id>". Return 0.
+  order given. loadNodes(<root>/nodes), treating a nodes directory that does not exist (ENOENT) as empty;
+  duplicate ids elsewhere do not stop `new`. If a loaded node already has the id: err "gdad: node <id>
+  already exists (<its file>)", return 2 (a second file with one id would stop the graph). writeNode(
+  <root>/nodes, input); on ok false err "gdad: " + each problem, return 2. On ok: out "created <file>".
+  Then load and build again: if ok is false, out the findingsBlock of its duplicate_id findings; otherwise,
+  if any finding's nodes include the id, out the findingsBlock of those findings. Return 0.
+Record commands read the journal and compute st = derive([id], events, []).statuses.get(id)! (id need
+not have a node file).
+- `start <id> --executor <name> [--attempt <a>] [--base <commit>]`: attempt defaults to "<id>-<n>" where
+  n = st.attempts + 1. Append { v: 1, type: 'attempt_started', at: deps.now().toISOString(), node,
+  attempt, executor, base_commit when given }. out "started <attempt> on <id>". Return 0. (A repeated
+  attempt is appended; derive reports it.)
 - `result <id> --outcome <reached|blocked> [--commit <c>] [--detail <d>] [--attempt <a>]`,
   `activity <id> --kind <read|write|other> [--pid <n>] [--detail <d>] [--attempt <a>]` and
-  `accept|reject|defer|abandon <id> [--note <n>] [--attempt <a>]`: unknown id -> 2 as for show. attempt
-  defaults to the node's status.attempt; if the node has no attempt: err "gdad: <id> has no attempt",
-  return 2. An --attempt that was never started for the node: err "gdad: attempt <a> of <id> was never
-  started", return 2. Build the event with at = deps.now().toISOString(); --pid becomes Number(value);
+  `accept|reject|defer|abandon <id> [--note <n>] [--attempt <a>]`: attempt defaults to st.attempt; if
+  there is none and no --attempt was given: err "gdad: <id> has no attempt", return 2 (an event needs an
+  attempt). An --attempt that was never started is appended as given; derive reports it as orphan_record.
+  Build the event with at = deps.now().toISOString(); --pid becomes Number(value);
   decisions carry by = deps.user and decision = the command name. If appendEvent throws, err "gdad: " +
   the error message, return 2. out "recorded <type> for <attempt> on <id>" (type is the event type).
   Return 0.
+After any record command that appended, re-read the journal and run derive([id], events, []); if it gives
+findings, out their findingsBlock (for example a repeated start or an attempt never started).
 """
 
 _RETURN = """\
@@ -677,7 +688,7 @@ Valid receipt example:
     _impl("s05-status", "src/status.ts", "derive node status from journal events and receipts.",
           _STATUS_CONTRACT),
     _test("s05-status-test", "src/status.test.ts", "src/status.ts", _STATUS_CONTRACT, """\
-1. No events: every node not_started, attempts 0, provisional false, optional fields absent; statuses
+1. No events: every node not_started, attempts 0, provisional true, optional fields absent; statuses
    iterate in ascending id order whatever nodeIds order.
 2. attempt_started only: running, attempts 1, attempt and executor set, lastEventAt = its at,
    provisional true.
@@ -725,8 +736,9 @@ Valid receipt example:
    node.
 4. renderNode omits why when undefined (no "why" in the text) and ends with "\\n".
 5. Invalid inputs, each gives at least one problem and writeNode writes nothing: id "../x", id ".hidden",
-   empty title, whitespace-only scope, depends_on containing the node's own id, a repeated depends_on id,
-   an empty milestone, two criteria with the same id.
+   id "", id "a b", a criterion with id "".
+8. Written as given, no problems: an empty title, depends_on containing the node's own id, a repeated
+   depends_on id, two criteria with the same id.
 6. writeNode when the file already exists: ok false with one problem ending "already exists"; the
    existing file content is unchanged.
 7. writeNode creates a missing directory.
@@ -744,7 +756,7 @@ Valid receipt example:
 6. Detail of a node with why, attempt, result reached with commit and detail, receipt with two findings
    (one with criterion), decision with note, last activity with detail: assert the exact full array.
 7. Detail of a not_started node: no Attempt, Result, Receipt, Decision or Activity lines;
-   "Provisional: no"; "Depended on by:" lists dependents.
+   "Provisional: yes"; "Depended on by:" lists dependents.
 8. Detail findings are only those whose nodes include the id.
 """, preface="""
 Build Graph, NodeStatus and Finding values by hand; do not import other project modules except view.ts.
@@ -763,6 +775,8 @@ Use now = new Date("2026-12-02T10:00:00Z") and timestamps relative to it.
 5. new without --title: exit 2 and the usage line on err.
 6. new c --depends-on zz: exit 0 and a findings block containing a line starting
    "  ! missing_dependency [c, zz] ".
+Cases 7-11 are one story in one project holding only nodes a and b (b depends on a); every other case
+builds its own project.
 7. start a --executor jules: out "started a-1 on a"; journal file has one line; status shows a running
    and an "Active:" section; show a has "Attempt: a-1 (1 total), executor jules".
 8. result a --outcome reached --commit abc: out "recorded attempt_result for a-1 on a"; status shows
@@ -772,14 +786,18 @@ Use now = new Date("2026-12-02T10:00:00Z") and timestamps relative to it.
 10. reject a: a rejected, b no longer eligible; accept a (deps.user "sab"): show a has
     "Decision: accept by sab at <now ISO>".
 11. start a again: "started a-2 on a"; status follows a-2 (running).
-12. result on a node with no attempt: exit 2, err "gdad: b has no attempt". --attempt zz: exit 2, err
-    "gdad: attempt zz of a was never started". start with --attempt a-1 again: exit 2.
+12. result on a node with no attempt: exit 2, err "gdad: b has no attempt". result a --attempt zz
+    --outcome blocked after start a: exit 0, out has a line starting "  ! orphan_record [a] ". start a
+    --attempt a-1 a second time: exit 0, out has a line starting "  ! bad_record [a] ". start zz (no node
+    file): exit 0, and the next status has a line starting "  ! unknown_node [zz] ".
 13. result --outcome reached without --commit: exit 2, err starts "gdad: invalid journal event: ".
 14. show zz: exit 2, err "gdad: no node with id zz". Unknown command: exit 2, usage line.
-15. Two node files with one id: status exit 1, duplicate_id finding line on out, err
-    "gdad: duplicate node ids; graph not built".
+15. Two node files with one id y, plus a valid node a: status exit 1, duplicate_id finding line on out,
+    err "gdad: duplicate node ids; graph not built". In the same project, start a --executor jules exits 0
+    and appends.
 16. -C <root> from a different deps.cwd reads that root.
 17. A bad journal line shows as a bad_record finding in status; exit still 0.
+Cases 18 and 19 use a project with nodes and no journal, so no output depends on the clock.
 18. The real entry point: spawnSync(process.execPath, ['--import', 'tsx', <absolute path of src/cli.ts>,
     '-C', root, 'status'], { cwd: <the repository root, the parent of the directory holding cli.ts>,
     encoding: 'utf8' }) prints the same summary lines on stdout and exits 0. Find src/cli.ts with
@@ -794,5 +812,6 @@ YAML, except where a case needs a broken or duplicate file (then write every key
 Assert whole lines where the contract pins them; for finding lines assert the prefix up to and including
 "] ". Receipt fixture: {"v":1,"node":"a","attempt":"a-1","commit":"abc","verdict":"pass","evaluator":"jev",
 "at":"2026-12-02T10:00:00Z","findings":[]}
-""" + "\n" + _NODE_YAML),
+""" + "\n" + _NODE_YAML + "\nOutput format (cli.ts prints these lines from src/view.ts unchanged):\n\n"
+          + _VIEW_CONTRACT),
 ]

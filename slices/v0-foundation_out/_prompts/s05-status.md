@@ -25,7 +25,7 @@ export type Node = {
 };
 
 export type FindingKind =
-  | 'unreadable' // the file could not be read, or its YAML/JSON did not parse
+  | 'unreadable' // a node or receipt file could not be read or did not parse (a bad journal line is bad_record)
   | 'no_node' // the document has no top-level `node` mapping
   | 'missing_field' // a required field is absent
   | 'wrong_type' // a field or list item has the wrong type
@@ -135,9 +135,9 @@ export type State =
 export type NodeStatus = {
   id: string;
   state: State;
-  /** Number of attempt_started events for the node. */
+  /** Number of registered attempts (a repeated attempt_started for the same attempt is not counted). */
   attempts: number;
-  /** The latest attempt (the attempt of the node's last attempt_started event). */
+  /** The latest attempt: the attempt of the node's last registered attempt_started. */
   attempt?: string;
   executor?: string;
   result?: AttemptResult;
@@ -147,7 +147,7 @@ export type NodeStatus = {
   lastActivity?: Activity;
   /** The `at` of the latest journal event of any type for the latest attempt. */
   lastEventAt?: Timestamp;
-  /** Not accepted by the human: true for every node with an attempt whose state is not 'accepted'. */
+  /** Not accepted by the human: true for every node whose state is not 'accepted', including not_started. */
   provisional: boolean;
 };
 
@@ -217,7 +217,7 @@ derive:
   (node, attempt) is never registered by any attempt_started in events -> 'orphan_record', nodes [node].
   Both are otherwise ignored. Among receipts for the latest attempt, the chosen receipt is the one with the
   greatest Date.parse(at); on a tie, the later one in the array.
-- state of a node with no registered attempt: 'not_started', attempts 0, provisional false, and attempt,
+- state of a node with no registered attempt: 'not_started', attempts 0, provisional true, and attempt,
   executor, result, receipt, decision, lastActivity and lastEventAt not set.
 - state otherwise, first match wins:
   1. decision set -> 'accepted', 'rejected', 'deferred' or 'abandoned' (from accept, reject, defer,
@@ -229,7 +229,7 @@ derive:
   6. verdict 'pass' -> 'evaluated_pass'; 'fail' -> 'evaluated_fail'; 'unevaluated' -> 'unevaluated'.
 - result, receipt (the chosen one, even when unmatched), decision and lastActivity are set whenever they
   exist, whatever the state.
-- provisional = attempts > 0 and state !== 'accepted'.
+- provisional = state !== 'accepted' (the owner's definition: provisional means not accepted by the human).
 - Findings in input order: event findings in array order, then receipt findings in array order.
 - Never mutates its inputs.
 

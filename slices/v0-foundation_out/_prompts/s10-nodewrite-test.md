@@ -25,7 +25,7 @@ export type Node = {
 };
 
 export type FindingKind =
-  | 'unreadable' // the file could not be read, or its YAML/JSON did not parse
+  | 'unreadable' // a node or receipt file could not be read or did not parse (a bad journal line is bad_record)
   | 'no_node' // the document has no top-level `node` mapping
   | 'missing_field' // a required field is absent
   | 'wrong_type' // a field or list item has the wrong type
@@ -135,9 +135,9 @@ export type State =
 export type NodeStatus = {
   id: string;
   state: State;
-  /** Number of attempt_started events for the node. */
+  /** Number of registered attempts (a repeated attempt_started for the same attempt is not counted). */
   attempts: number;
-  /** The latest attempt (the attempt of the node's last attempt_started event). */
+  /** The latest attempt: the attempt of the node's last registered attempt_started. */
   attempt?: string;
   executor?: string;
   result?: AttemptResult;
@@ -147,7 +147,7 @@ export type NodeStatus = {
   lastActivity?: Activity;
   /** The `at` of the latest journal event of any type for the latest attempt. */
   lastEventAt?: Timestamp;
-  /** Not accepted by the human: true for every node with an attempt whose state is not 'accepted'. */
+  /** Not accepted by the human: true for every node whose state is not 'accepted', including not_started. */
   provisional: boolean;
 };
 
@@ -210,14 +210,14 @@ creates a file that does not exist. Public surface:
   export function renderNode(input: NodeInput): string
   export function writeNode(dir: string, input: NodeInput): { ok: true; file: string } | { ok: false; problems: string[] }
 
-validateNodeInput returns every problem, one plain sentence each, in this order, [] when valid:
-- id does not match /^[A-Za-z0-9][A-Za-z0-9._-]*$/ (it becomes a file name).
-- title is empty after trim; scope is empty after trim.
-- an empty string in depends_on or milestones (named by index); depends_on lists the same id twice;
-  depends_on lists the node's own id.
-- an acceptance criterion with an empty id or empty criterion (by index); two criteria share an id.
-It does not check whether depends_on ids exist: dependencies on missing ids are allowed and reported by
-the graph.
+validateNodeInput returns the problems that would make the file unwritable or unreadable, one plain
+sentence each, [] when valid:
+- id does not match /^[A-Za-z0-9][A-Za-z0-9._-]*$/ (it becomes a file name, and the reader requires a
+  non-empty id).
+- an acceptance criterion whose id is empty (the reader requires a non-empty criterion id), named by index.
+It refuses nothing else. Empty titles, self or repeated dependencies, dependencies on missing ids and
+repeated criterion ids are written as given: the reader and the graph report them as findings for the
+human.
 
 renderNode(input): the YAML text of the document { node: { id, title, why, depends_on, scope,
 acceptance_criteria, milestones } } produced with `stringify` from 'yaml' with default options, keys in
@@ -244,8 +244,9 @@ Required cases:
    node.
 4. renderNode omits why when undefined (no "why" in the text) and ends with "\n".
 5. Invalid inputs, each gives at least one problem and writeNode writes nothing: id "../x", id ".hidden",
-   empty title, whitespace-only scope, depends_on containing the node's own id, a repeated depends_on id,
-   an empty milestone, two criteria with the same id.
+   id "", id "a b", a criterion with id "".
+8. Written as given, no problems: an empty title, depends_on containing the node's own id, a repeated
+   depends_on id, two criteria with the same id.
 6. writeNode when the file already exists: ok false with one problem ending "already exists"; the
    existing file content is unchanged.
 7. writeNode creates a missing directory.

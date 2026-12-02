@@ -25,7 +25,7 @@ export type Node = {
 };
 
 export type FindingKind =
-  | 'unreadable' // the file could not be read, or its YAML/JSON did not parse
+  | 'unreadable' // a node or receipt file could not be read or did not parse (a bad journal line is bad_record)
   | 'no_node' // the document has no top-level `node` mapping
   | 'missing_field' // a required field is absent
   | 'wrong_type' // a field or list item has the wrong type
@@ -135,9 +135,9 @@ export type State =
 export type NodeStatus = {
   id: string;
   state: State;
-  /** Number of attempt_started events for the node. */
+  /** Number of registered attempts (a repeated attempt_started for the same attempt is not counted). */
   attempts: number;
-  /** The latest attempt (the attempt of the node's last attempt_started event). */
+  /** The latest attempt: the attempt of the node's last registered attempt_started. */
   attempt?: string;
   executor?: string;
   result?: AttemptResult;
@@ -147,7 +147,7 @@ export type NodeStatus = {
   lastActivity?: Activity;
   /** The `at` of the latest journal event of any type for the latest attempt. */
   lastEventAt?: Timestamp;
-  /** Not accepted by the human: true for every node with an attempt whose state is not 'accepted'. */
+  /** Not accepted by the human: true for every node whose state is not 'accepted', including not_started. */
   provisional: boolean;
 };
 
@@ -280,7 +280,7 @@ Required cases:
 6. Detail of a node with why, attempt, result reached with commit and detail, receipt with two findings
    (one with criterion), decision with note, last activity with detail: assert the exact full array.
 7. Detail of a not_started node: no Attempt, Result, Receipt, Decision or Activity lines;
-   "Provisional: no"; "Depended on by:" lists dependents.
+   "Provisional: yes"; "Depended on by:" lists dependents.
 8. Detail findings are only those whose nodes include the id.
 
 Return format: your whole reply has exactly this shape. The FILE line is the first line; the opening fence is
