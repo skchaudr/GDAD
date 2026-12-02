@@ -8,5 +8,5 @@
     "allowImportingTsExtensions": true,
     "types": ["node"]
   },
-  "include": ["model/**/*.ts"]
+  "include": ["src/**/*.ts"]
 }
