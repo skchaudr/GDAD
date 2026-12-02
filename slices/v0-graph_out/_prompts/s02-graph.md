@@ -109,8 +109,10 @@ buildGraph:
   "cycle among a, b, c".
 - graph.dependents: every node id maps to the ids of nodes that list it in depends_on (existing nodes,
   excluding itself), ascending; [] when none.
-- Placement. A node is unplaceable if it has a missing dependency, a self dependency, belongs to a cycle,
-  or depends (directly or transitively) on an unplaceable node. graph.unordered = the unplaceable ids,
+- Dependencies are relationships between existing nodes. An id in depends_on that names no node is reported
+  (above) and otherwise ignored: it does not affect placement, waves or the frontier.
+- Placement. A node is unplaceable if it has a self dependency, belongs to a cycle, or depends (directly or
+  transitively) on an unplaceable node. graph.unordered = the unplaceable ids,
   ascending. Every other node goes in graph.layers: a node with no dependencies is in wave 0; otherwise
   its wave is 1 + the highest wave among its dependencies. Each wave lists ids ascending. No empty waves.
   Every node id appears exactly once across layers and unordered.

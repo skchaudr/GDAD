@@ -136,14 +136,12 @@ directly. At the bottom of the file, run it when the file is the entry point:
     process.exitCode = main(process.argv.slice(2), (l) => console.log(l), (l) => console.error(l));
   }
 
-It uses loadNodes from './node.ts', buildGraph from './graph.ts', and frontier and statusFindings from
-'./frontier.ts', with isDone = () => false. Their contracts:
+It uses loadNodes from './node.ts' and buildGraph from './graph.ts'. It prints no frontier and no status:
+status is derived from records by a later module, never assumed. Their contracts:
 
   loadNodes(dir: string): { nodes: Node[]; findings: Finding[] }   // throws if dir cannot be read;
                                                                    // each node.file is path.join(dir, file name)
   buildGraph(nodes: Node[]): GraphResult                           // from './graph.ts'
-  frontier(graph: Graph, isDone: (id: string) => boolean): string[]
-  statusFindings(graph: Graph, isDone: (id: string) => boolean): Finding[]
 
 Usage: gdad <node-dir> [node-id]
 
@@ -153,13 +151,13 @@ Exit codes: 0 the graph was read (findings do not change this); 1 duplicate node
 - No arguments or more than two: err "usage: gdad <node-dir> [node-id]", return 2.
 - loadNodes throws: err "gdad: cannot read <node-dir>: <error message>", return 2.
 - buildGraph returns ok: false: print the findings block (below) through out, holding the loadNodes
-  findings then the duplicate_id findings (statusFindings is not called: there is no graph), then err
+  findings then the duplicate_id findings, then err
   "gdad: duplicate node ids; graph not built", return 1.
 
 A finding line is: two spaces, "! ", kind, " [", nodes joined by ", ", "] ", detail, and when file is set,
 " (" + file + ")". Example: "  ! missing_dependency [b, zz] b depends on zz, which has no node (nodes/b.yaml)".
 The findings block is "Findings: <count>" followed by one finding line each. All findings, in this order:
-loadNodes findings, then buildGraph findings, then statusFindings. None is dropped or merged.
+loadNodes findings, then buildGraph findings. None is dropped or merged.
 
 Summary (one argument), through out, in this exact order:
   Nodes: <count>
@@ -170,7 +168,6 @@ Summary (one argument), through out, in this exact order:
   Waves:
   one line per wave: "  <wave number starting at 1>: <ids joined by ", ">"; "  (none)" if there are none.
   "Unordered: <ids joined by ", ">", only when graph.unordered is non-empty.
-  "Eligible now: <frontier ids joined by ", ">", or "Eligible now: (none)".
   the findings block (printed even when the count is 0, as "Findings: 0").
 
 Node detail (two arguments; the second is a node id), through out:
@@ -186,8 +183,9 @@ Node detail (two arguments; the second is a node id), through out:
 
 Required cases:
 1. Summary of a valid diamond (a; b, c depend on a; d depends on b and c): exact lines for Nodes, each node
-   line, Waves 1-3, "Eligible now: a", "Findings: 0", exit 0, nothing on err.
-2. A node with a missing dependency: exit 0, an "Unordered:" line, and a finding line starting
+   line, Waves 1-3, "Findings: 0", exit 0, nothing on err, and no line starting "Eligible".
+2. A node with a missing dependency: exit 0, no "Unordered:" line, the node still listed in a wave, and a
+   finding line starting
    "  ! missing_dependency [b, zz] " that ends with " (" + path.join(dir, file) + ")".
 3. A file with an unknown field and a file with no node key: both findings printed, exit 0, other nodes
    still listed.
@@ -197,6 +195,13 @@ Required cases:
 6. Unknown node id: exit 2 and the pinned err line. No arguments: exit 2 and the usage line.
 7. A directory that does not exist: exit 2, err starts with "gdad: cannot read ".
 8. An empty title prints "(no title)".
+9. The real entry point: spawnSync(process.execPath, ['--import', 'tsx', <absolute path of src/cli.ts>,
+   dir], { cwd: <the repository root, the parent of the directory holding cli.ts>, encoding: 'utf8' })
+   prints the same summary lines on stdout and exits 0. Find src/cli.ts from the test file with
+   fileURLToPath(new URL('./cli.ts', import.meta.url)).
+10. The same through a symlink: fs.symlinkSync(<absolute path of src/cli.ts>, path.join(tmp, 'gdad.ts')),
+    spawn that link the same way: same stdout, exit 0. (A guard that compares against the unresolved
+    argv[1] prints nothing here.)
 
 Return format: your whole reply has exactly this shape. The FILE line is the first line; the opening fence is
 on the very next line; nothing comes before the FILE line or after the closing fence.

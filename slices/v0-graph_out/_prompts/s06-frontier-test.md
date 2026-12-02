@@ -108,13 +108,15 @@ Module src/frontier.ts. Public surface:
   export function frontier(graph: Graph, isDone: (id: string) => boolean): string[]
   export function statusFindings(graph: Graph, isDone: (id: string) => boolean): Finding[]
 
-Status is supplied by the caller and is never read from a node. Until status derivation exists, the CLI
-passes () => false.
+Status is supplied by the caller and is never read from a node. Status derivation is a later module; until
+it exists nothing calls these functions outside tests, which supply synthetic completion.
 
-frontier: the ids of nodes where isDone(id) is false and every id in the node's depends_on names a node in
-graph.nodes for which isDone is true; ascending. A node with no dependencies that is not done is on the
-frontier. A missing dependency is never done, so its dependent is never on the frontier. A self dependency
-of a not-done node keeps it off. The frontier is a list for a human, not a dispatch decision.
+frontier: the ids of nodes where isDone(id) is false and every id in the node's depends_on that names a node
+in graph.nodes is one for which isDone is true; ascending. Dependencies are relationships between existing
+nodes: an id that names no node is ignored, so a node whose dependencies are all missing is on the frontier
+when not done. A node with no dependencies that is not done is on the frontier. A self dependency of a
+not-done node keeps it off. graph.unordered is not consulted. The frontier is a list for a human, not a
+dispatch decision.
 
 statusFindings: for each node, ascending by id, for which isDone(id) is true, one 'done_before_dependency'
 finding per dependency (in depends_on order, repeats counted once) that names an existing node for which
@@ -128,8 +130,10 @@ Required cases:
 2. Some done: a node whose dependencies are all done is eligible; one with any not-done dependency is not;
    done nodes are never on it.
 3. Everything done: frontier [] and statusFindings [].
-4. A dependency on an id with no node keeps its dependent off the frontier even when everything else is
-   done, and statusFindings ignores it.
+4. A dependency on an id with no node is ignored: b depends only on zz (no such node) and is on the frontier
+   while not done; statusFindings ignores zz.
+8. a depends on zz (no such node), b depends on a: with nothing done the frontier is [a]; with a done it is
+   [b].
 5. A done node with a not-done dependency gives one done_before_dependency finding, nodes [id, dep], file
    set; a repeated dependency gives one finding.
 6. statusFindings is ordered by node id, then depends_on order.

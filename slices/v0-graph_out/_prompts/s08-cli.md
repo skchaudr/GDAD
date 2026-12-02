@@ -66,9 +66,9 @@ export type GraphResult =
 
 Slice id: s08-cli
 Target file: src/cli.ts
-Goal: plain-text, read-only view of a node directory: nodes, concurrency waves, eligibility and every finding.
+Goal: plain-text, read-only view of a node directory: nodes, dependency depth and every finding.
 
-Ownership: return this one file. Do not modify other files, add dependencies, or redefine types from src/types.ts. Do not reimplement loading, graph building or frontier logic: call the modules named below.
+Ownership: return this one file. Do not modify other files, add dependencies, or redefine types from src/types.ts. Do not reimplement loading or graph building: call the modules named below.
 
 Environment:
 - TypeScript ~5.9, strict, ES2023, module NodeNext, allowImportingTsExtensions: relative imports end in .ts
@@ -103,14 +103,12 @@ directly. At the bottom of the file, run it when the file is the entry point:
     process.exitCode = main(process.argv.slice(2), (l) => console.log(l), (l) => console.error(l));
   }
 
-It uses loadNodes from './node.ts', buildGraph from './graph.ts', and frontier and statusFindings from
-'./frontier.ts', with isDone = () => false. Their contracts:
+It uses loadNodes from './node.ts' and buildGraph from './graph.ts'. It prints no frontier and no status:
+status is derived from records by a later module, never assumed. Their contracts:
 
   loadNodes(dir: string): { nodes: Node[]; findings: Finding[] }   // throws if dir cannot be read;
                                                                    // each node.file is path.join(dir, file name)
   buildGraph(nodes: Node[]): GraphResult                           // from './graph.ts'
-  frontier(graph: Graph, isDone: (id: string) => boolean): string[]
-  statusFindings(graph: Graph, isDone: (id: string) => boolean): Finding[]
 
 Usage: gdad <node-dir> [node-id]
 
@@ -120,13 +118,13 @@ Exit codes: 0 the graph was read (findings do not change this); 1 duplicate node
 - No arguments or more than two: err "usage: gdad <node-dir> [node-id]", return 2.
 - loadNodes throws: err "gdad: cannot read <node-dir>: <error message>", return 2.
 - buildGraph returns ok: false: print the findings block (below) through out, holding the loadNodes
-  findings then the duplicate_id findings (statusFindings is not called: there is no graph), then err
+  findings then the duplicate_id findings, then err
   "gdad: duplicate node ids; graph not built", return 1.
 
 A finding line is: two spaces, "! ", kind, " [", nodes joined by ", ", "] ", detail, and when file is set,
 " (" + file + ")". Example: "  ! missing_dependency [b, zz] b depends on zz, which has no node (nodes/b.yaml)".
 The findings block is "Findings: <count>" followed by one finding line each. All findings, in this order:
-loadNodes findings, then buildGraph findings, then statusFindings. None is dropped or merged.
+loadNodes findings, then buildGraph findings. None is dropped or merged.
 
 Summary (one argument), through out, in this exact order:
   Nodes: <count>
@@ -137,7 +135,6 @@ Summary (one argument), through out, in this exact order:
   Waves:
   one line per wave: "  <wave number starting at 1>: <ids joined by ", ">"; "  (none)" if there are none.
   "Unordered: <ids joined by ", ">", only when graph.unordered is non-empty.
-  "Eligible now: <frontier ids joined by ", ">", or "Eligible now: (none)".
   the findings block (printed even when the count is 0, as "Findings: 0").
 
 Node detail (two arguments; the second is a node id), through out:

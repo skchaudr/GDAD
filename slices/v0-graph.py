@@ -114,8 +114,10 @@ buildGraph:
   "cycle among a, b, c".
 - graph.dependents: every node id maps to the ids of nodes that list it in depends_on (existing nodes,
   excluding itself), ascending; [] when none.
-- Placement. A node is unplaceable if it has a missing dependency, a self dependency, belongs to a cycle,
-  or depends (directly or transitively) on an unplaceable node. graph.unordered = the unplaceable ids,
+- Dependencies are relationships between existing nodes. An id in depends_on that names no node is reported
+  (above) and otherwise ignored: it does not affect placement, waves or the frontier.
+- Placement. A node is unplaceable if it has a self dependency, belongs to a cycle, or depends (directly or
+  transitively) on an unplaceable node. graph.unordered = the unplaceable ids,
   ascending. Every other node goes in graph.layers: a node with no dependencies is in wave 0; otherwise
   its wave is 1 + the highest wave among its dependencies. Each wave lists ids ascending. No empty waves.
   Every node id appears exactly once across layers and unordered.
@@ -135,13 +137,15 @@ Module src/frontier.ts. Public surface:
   export function frontier(graph: Graph, isDone: (id: string) => boolean): string[]
   export function statusFindings(graph: Graph, isDone: (id: string) => boolean): Finding[]
 
-Status is supplied by the caller and is never read from a node. Until status derivation exists, the CLI
-passes () => false.
+Status is supplied by the caller and is never read from a node. Status derivation is a later module; until
+it exists nothing calls these functions outside tests, which supply synthetic completion.
 
-frontier: the ids of nodes where isDone(id) is false and every id in the node's depends_on names a node in
-graph.nodes for which isDone is true; ascending. A node with no dependencies that is not done is on the
-frontier. A missing dependency is never done, so its dependent is never on the frontier. A self dependency
-of a not-done node keeps it off. The frontier is a list for a human, not a dispatch decision.
+frontier: the ids of nodes where isDone(id) is false and every id in the node's depends_on that names a node
+in graph.nodes is one for which isDone is true; ascending. Dependencies are relationships between existing
+nodes: an id that names no node is ignored, so a node whose dependencies are all missing is on the frontier
+when not done. A node with no dependencies that is not done is on the frontier. A self dependency of a
+not-done node keeps it off. graph.unordered is not consulted. The frontier is a list for a human, not a
+dispatch decision.
 
 statusFindings: for each node, ascending by id, for which isDone(id) is true, one 'done_before_dependency'
 finding per dependency (in depends_on order, repeats counted once) that names an existing node for which
@@ -166,14 +170,12 @@ directly. At the bottom of the file, run it when the file is the entry point:
     process.exitCode = main(process.argv.slice(2), (l) => console.log(l), (l) => console.error(l));
   }
 
-It uses loadNodes from './node.ts', buildGraph from './graph.ts', and frontier and statusFindings from
-'./frontier.ts', with isDone = () => false. Their contracts:
+It uses loadNodes from './node.ts' and buildGraph from './graph.ts'. It prints no frontier and no status:
+status is derived from records by a later module, never assumed. Their contracts:
 
   loadNodes(dir: string): { nodes: Node[]; findings: Finding[] }   // throws if dir cannot be read;
                                                                    // each node.file is path.join(dir, file name)
   buildGraph(nodes: Node[]): GraphResult                           // from './graph.ts'
-  frontier(graph: Graph, isDone: (id: string) => boolean): string[]
-  statusFindings(graph: Graph, isDone: (id: string) => boolean): Finding[]
 
 Usage: gdad <node-dir> [node-id]
 
@@ -183,13 +185,13 @@ Exit codes: 0 the graph was read (findings do not change this); 1 duplicate node
 - No arguments or more than two: err "usage: gdad <node-dir> [node-id]", return 2.
 - loadNodes throws: err "gdad: cannot read <node-dir>: <error message>", return 2.
 - buildGraph returns ok: false: print the findings block (below) through out, holding the loadNodes
-  findings then the duplicate_id findings (statusFindings is not called: there is no graph), then err
+  findings then the duplicate_id findings, then err
   "gdad: duplicate node ids; graph not built", return 1.
 
 A finding line is: two spaces, "! ", kind, " [", nodes joined by ", ", "] ", detail, and when file is set,
 " (" + file + ")". Example: "  ! missing_dependency [b, zz] b depends on zz, which has no node (nodes/b.yaml)".
 The findings block is "Findings: <count>" followed by one finding line each. All findings, in this order:
-loadNodes findings, then buildGraph findings, then statusFindings. None is dropped or merged.
+loadNodes findings, then buildGraph findings. None is dropped or merged.
 
 Summary (one argument), through out, in this exact order:
   Nodes: <count>
@@ -200,7 +202,6 @@ Summary (one argument), through out, in this exact order:
   Waves:
   one line per wave: "  <wave number starting at 1>: <ids joined by ", ">"; "  (none)" if there are none.
   "Unordered: <ids joined by ", ">", only when graph.unordered is non-empty.
-  "Eligible now: <frontier ids joined by ", ">", or "Eligible now: (none)".
   the findings block (printed even when the count is 0, as "Findings: 0").
 
 Node detail (two arguments; the second is a node id), through out:
@@ -298,8 +299,8 @@ Required cases:
 Required cases:
 1. Duplicate id across two nodes: ok false, exactly one duplicate_id finding, nodes [id], no other kinds.
 2. Diamond a; b and c depend on a; d depends on b and c: layers [[a], [b, c], [d]], unordered [].
-3. Missing dependency: b depends on zz -> missing_dependency nodes [b, zz]; b and anything depending on b
-   are unordered; unrelated nodes are still layered.
+3. Missing dependency: b depends on a and zz -> missing_dependency nodes [b, zz]; b is placed as if zz were
+   not listed (wave 1 after a), not unordered. A node whose only dependency is missing is in wave 0.
 4. Self dependency: self_dependency nodes [x], no cycle finding, x unordered.
 5. Two-node cycle and a separate three-node cycle: one cycle finding each with sorted members, ordered
    by smallest id; a node depending on a cycle member is unordered without its own finding.
@@ -336,8 +337,10 @@ Required cases:
 2. Some done: a node whose dependencies are all done is eligible; one with any not-done dependency is not;
    done nodes are never on it.
 3. Everything done: frontier [] and statusFindings [].
-4. A dependency on an id with no node keeps its dependent off the frontier even when everything else is
-   done, and statusFindings ignores it.
+4. A dependency on an id with no node is ignored: b depends only on zz (no such node) and is on the frontier
+   while not done; statusFindings ignores zz.
+8. a depends on zz (no such node), b depends on a: with nothing done the frontier is [a]; with a done it is
+   [b].
 5. A done node with a not-done dependency gives one done_before_dependency finding, nodes [id, dep], file
    set; a repeated dependency gives one finding.
 6. statusFindings is ordered by node id, then depends_on order.
@@ -349,9 +352,9 @@ Required cases:
         "output_files": ["gdad:src/cli.ts"],
         "context_files": ["gdad:src/types.ts"],
         "prompt": "Slice id: s08-cli\nTarget file: src/cli.ts\nGoal: plain-text, read-only view of a node "
-        "directory: nodes, concurrency waves, eligibility and every finding.\n\nOwnership: return this one "
+        "directory: nodes, dependency depth and every finding.\n\nOwnership: return this one "
         "file. Do not modify other files, add dependencies, or redefine types from src/types.ts. Do not "
-        "reimplement loading, graph building or frontier logic: call the modules named below.\n\n" + _ENV
+        "reimplement loading or graph building: call the modules named below.\n\n" + _ENV
         + "\n" + _CLI_CONTRACT + "\n" + _RETURN.format(path="src/cli.ts"),
     },
     {
@@ -369,8 +372,9 @@ expect no findings must write every key, with [] or '' where empty.
 """ + "\n" + _NODE_YAML + "\nContract under test:\n\n" + _CLI_CONTRACT + """
 Required cases:
 1. Summary of a valid diamond (a; b, c depend on a; d depends on b and c): exact lines for Nodes, each node
-   line, Waves 1-3, "Eligible now: a", "Findings: 0", exit 0, nothing on err.
-2. A node with a missing dependency: exit 0, an "Unordered:" line, and a finding line starting
+   line, Waves 1-3, "Findings: 0", exit 0, nothing on err, and no line starting "Eligible".
+2. A node with a missing dependency: exit 0, no "Unordered:" line, the node still listed in a wave, and a
+   finding line starting
    "  ! missing_dependency [b, zz] " that ends with " (" + path.join(dir, file) + ")".
 3. A file with an unknown field and a file with no node key: both findings printed, exit 0, other nodes
    still listed.
@@ -380,6 +384,13 @@ Required cases:
 6. Unknown node id: exit 2 and the pinned err line. No arguments: exit 2 and the usage line.
 7. A directory that does not exist: exit 2, err starts with "gdad: cannot read ".
 8. An empty title prints "(no title)".
+9. The real entry point: spawnSync(process.execPath, ['--import', 'tsx', <absolute path of src/cli.ts>,
+   dir], { cwd: <the repository root, the parent of the directory holding cli.ts>, encoding: 'utf8' })
+   prints the same summary lines on stdout and exits 0. Find src/cli.ts from the test file with
+   fileURLToPath(new URL('./cli.ts', import.meta.url)).
+10. The same through a symlink: fs.symlinkSync(<absolute path of src/cli.ts>, path.join(tmp, 'gdad.ts')),
+    spawn that link the same way: same stdout, exit 0. (A guard that compares against the unresolved
+    argv[1] prints nothing here.)
 """ + "\n" + _RETURN.format(path="src/cli.test.ts"),
     },
 ]

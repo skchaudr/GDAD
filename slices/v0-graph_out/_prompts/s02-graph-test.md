@@ -119,8 +119,10 @@ buildGraph:
   "cycle among a, b, c".
 - graph.dependents: every node id maps to the ids of nodes that list it in depends_on (existing nodes,
   excluding itself), ascending; [] when none.
-- Placement. A node is unplaceable if it has a missing dependency, a self dependency, belongs to a cycle,
-  or depends (directly or transitively) on an unplaceable node. graph.unordered = the unplaceable ids,
+- Dependencies are relationships between existing nodes. An id in depends_on that names no node is reported
+  (above) and otherwise ignored: it does not affect placement, waves or the frontier.
+- Placement. A node is unplaceable if it has a self dependency, belongs to a cycle, or depends (directly or
+  transitively) on an unplaceable node. graph.unordered = the unplaceable ids,
   ascending. Every other node goes in graph.layers: a node with no dependencies is in wave 0; otherwise
   its wave is 1 + the highest wave among its dependencies. Each wave lists ids ascending. No empty waves.
   Every node id appears exactly once across layers and unordered.
@@ -136,8 +138,8 @@ nodes, transitively, excluding `id` itself, ascending. dependentsOf(graph, id): 
 Required cases:
 1. Duplicate id across two nodes: ok false, exactly one duplicate_id finding, nodes [id], no other kinds.
 2. Diamond a; b and c depend on a; d depends on b and c: layers [[a], [b, c], [d]], unordered [].
-3. Missing dependency: b depends on zz -> missing_dependency nodes [b, zz]; b and anything depending on b
-   are unordered; unrelated nodes are still layered.
+3. Missing dependency: b depends on a and zz -> missing_dependency nodes [b, zz]; b is placed as if zz were
+   not listed (wave 1 after a), not unordered. A node whose only dependency is missing is in wave 0.
 4. Self dependency: self_dependency nodes [x], no cycle finding, x unordered.
 5. Two-node cycle and a separate three-node cycle: one cycle finding each with sorted members, ordered
    by smallest id; a node depending on a cycle member is unordered without its own finding.
