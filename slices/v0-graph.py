@@ -7,8 +7,9 @@ REPOS = {"gdad": "/Users/sab-mini/repos/GDAD/.delta/worktrees/2pjvdvx5qs9r/GDAD"
 
 SYSTEM = (
     "You are a principal TypeScript engineer. You see only this prompt: no repository, no tools, no other "
-    "slice's output. Implement exactly the contract given, against the attached excerpts. Return only the "
-    "file asked for, in the return format given."
+    "slice's output. Do not use tools, do not read or write files, and do not run shell commands. Implement "
+    "exactly the contract given, against the attached excerpts. Return only the file asked for, in the return "
+    "format given."
 )
 
 _ENV = """\
@@ -28,6 +29,8 @@ Rules from the project's invariants that bind this code:
 - Every finding names the node ids involved. No finding is collapsed into a count or a flag.
 - The frontier is eligibility, not an instruction to run anything. Nothing here dispatches or picks a node.
 - Deterministic: same input, same output, same order. No clocks, randomness, network or environment reads.
+- "Ascending" always means JavaScript's default string order (a < b, as Array.prototype.sort() with no
+  comparator), never localeCompare.
 """
 
 _NODE_YAML = """\
@@ -75,7 +78,8 @@ parseNode reads one file's text leniently and reports every problem as a Finding
   are ignored without a finding.
 - Any other key inside `node` -> 'unknown_field' with field set to the key, ignored. Keys outside `node`
   are ignored without a finding.
-- An empty list or empty string is present, not missing: no finding.
+- An empty list or empty string is present, not missing: no finding (except id, above).
+- The returned Node and each Criterion hold only their typed fields: no extra or unknown keys copied over.
 - Findings come in this order: id, title, why, depends_on, scope, acceptance_criteria, milestones, then
   unknown fields in the order they appear in the file.
 - `detail` is one plain sentence naming the field, e.g. "title is missing; using an empty title".
@@ -156,7 +160,9 @@ argv is the arguments after the script name. Every printed line goes through `ou
 line, without a trailing newline. main never calls process.exit and never writes to stdout or stderr
 directly. At the bottom of the file, run it when the file is the entry point:
 
-  if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  // import { realpathSync } from 'node:fs'; import { pathToFileURL } from 'node:url';
+  // realpathSync because Node resolves symlinks for import.meta.url but not for process.argv[1].
+  if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
     process.exitCode = main(process.argv.slice(2), (l) => console.log(l), (l) => console.error(l));
   }
 
@@ -176,7 +182,8 @@ Exit codes: 0 the graph was read (findings do not change this); 1 duplicate node
 
 - No arguments or more than two: err "usage: gdad <node-dir> [node-id]", return 2.
 - loadNodes throws: err "gdad: cannot read <node-dir>: <error message>", return 2.
-- buildGraph returns ok: false: print the findings block (below) through out, then err
+- buildGraph returns ok: false: print the findings block (below) through out, holding the loadNodes
+  findings then the duplicate_id findings (statusFindings is not called: there is no graph), then err
   "gdad: duplicate node ids; graph not built", return 1.
 
 A finding line is: two spaces, "! ", kind, " [", nodes joined by ", ", "] ", detail, and when file is set,
@@ -188,7 +195,8 @@ Summary (one argument), through out, in this exact order:
   Nodes: <count>
   one line per node, ascending id: "  <id>  <title>" and, when depends_on is non-empty,
     "  [depends on: <unique dependencies in depends_on order, joined by ", ">]". An empty title prints
-    as "(no title)".
+    as "(no title)". Example: "  b  Build b  [depends on: a]" (two spaces before the id, two between
+    id and title, two before the bracket).
   Waves:
   one line per wave: "  <wave number starting at 1>: <ids joined by ", ">"; "  (none)" if there are none.
   "Unordered: <ids joined by ", ">", only when graph.unordered is non-empty.
@@ -208,9 +216,13 @@ Node detail (two arguments; the second is a node id), through out:
 """
 
 _RETURN = """\
-Return format: exactly this line, then one ```ts fence holding the complete file, and nothing else:
+Return format: your whole reply has exactly this shape. The FILE line is the first line; the opening fence is
+on the very next line; nothing comes before the FILE line or after the closing fence.
 
 === FILE: {path} ===
+```ts
+<the complete file>
+```
 
 No omitted code, no pseudocode, no placeholders, no other files.
 """
@@ -253,7 +265,8 @@ Required cases:
    reported with nodes [].
 6. id is a number: node null, wrong_type field "id".
 7. No top-level node key, and a node key holding a list: each gives node null and one no_node finding.
-8. Invalid YAML: node null and one unreadable finding with the file set.
+8. Invalid YAML (use the literal text "node: [unclosed"): node null and one unreadable finding with the
+   file set.
 9. Unknown key status inside node: unknown_field field "status"; the node is still returned.
 10. A criterion item missing criterion: wrong_type field "acceptance_criteria[0]"; the item is dropped
     and the valid items stay in order.
@@ -316,6 +329,7 @@ Required cases:
         "specification for src/frontier.ts.\n\n" + _ENV + "\n" + _TEST_RULES + """
 Build Graph values by hand for these tests (Map for nodes and dependents, arrays for layers and unordered);
 do not import src/graph.ts. Only the fields frontier.ts reads matter, but every Graph field must be set.
+Insert into graph.nodes in ascending id order, as the Graph type requires.
 """ + "\nContract under test:\n\n" + _FRONTIER_CONTRACT + """
 Required cases:
 1. Nothing done: the frontier is exactly the nodes with no dependencies, sorted.
@@ -350,6 +364,8 @@ These are end-to-end tests: write node YAML files into a temp directory and call
 main([dir, id]) with out and err that push into arrays. Assert whole lines where the contract pins them.
 Detail text after "] " is not pinned except where the contract quotes it; for finding lines assert the
 prefix up to and including "] ".
+Every key in the node format except why is required: an absent key is a missing_field finding. Fixtures that
+expect no findings must write every key, with [] or '' where empty.
 """ + "\n" + _NODE_YAML + "\nContract under test:\n\n" + _CLI_CONTRACT + """
 Required cases:
 1. Summary of a valid diamond (a; b, c depend on a; d depends on b and c): exact lines for Nodes, each node
