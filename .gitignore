@@ -15,5 +15,4 @@ __pycache__/
 archive/
 
 # rendered from slices/*.py by `slices acp --dry-run`
-slices/*_out/_prompts/
 slices/*_out/_packets/
