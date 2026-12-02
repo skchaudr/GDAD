@@ -1,11 +1,13 @@
-import { realpathSync } from 'node:fs';
+import { mkdirSync, realpathSync, renameSync, watch, writeFileSync } from 'node:fs';
 import { userInfo } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { activityState, pidAlive } from './activity.ts';
+import { toGraphJson } from './export.ts';
 import { frontier, statusFindings } from './frontier.ts';
 import { buildGraph } from './graph.ts';
+import { renderMarkdown } from './mermaid.ts';
 import { appendEvent, readJournal, readReceipts } from './journal.ts';
 import { loadNodes } from './node.ts';
 import { writeNode } from './nodewrite.ts';
@@ -51,7 +53,7 @@ type LoadedView = {
 };
 
 const USAGE =
-  'usage: gdad [-C <root>] [status | show <id> | new ... | start <id> ... | result <id> ... | activity <id> ... | accept|reject|defer|abandon <id> ...]';
+  'usage: gdad [-C <root>] [status | show <id> | graph [--watch] | new ... | start <id> ... | result <id> ... | activity <id> ... | accept|reject|defer|abandon <id> ...]';
 
 function usage(err: (line: string) => void): number {
   err(USAGE);
@@ -253,6 +255,65 @@ function runShow(
   }
   emit(out, renderDetail(id, loaded.view));
   return 0;
+}
+
+/** Write <root>/graph.md and <root>/.gdad/graph.json; with --watch, rewrite them whenever nodes/ or the records change. */
+function runGraph(
+  args: string[],
+  paths: Paths,
+  deps: Deps,
+  out: (line: string) => void,
+  err: (line: string) => void,
+): number {
+  let parsed: { values: { watch?: boolean }; positionals: string[] };
+  try {
+    parsed = parseArgs({ args, options: { watch: { type: 'boolean' } }, strict: true, allowPositionals: true });
+  } catch {
+    return usage(err);
+  }
+  if (parsed.positionals.length !== 0) {
+    return usage(err);
+  }
+  const root = dirname(paths.nodesDir);
+  const mdFile = join(root, 'graph.md');
+  const jsonFile = join(dirname(paths.journalFile), 'graph.json');
+  const write = (): number => {
+    const loaded = loadView(paths, deps, out, err);
+    if (!loaded.ok) {
+      return loaded.code;
+    }
+    writeAtomic(mdFile, renderMarkdown(loaded.view));
+    writeAtomic(jsonFile, `${JSON.stringify(toGraphJson(loaded.view), null, 2)}\n`);
+    out(`wrote ${mdFile} and ${jsonFile}`);
+    return 0;
+  };
+  const code = write();
+  if (!parsed.values.watch) {
+    return code;
+  }
+  let timer: NodeJS.Timeout | undefined;
+  const schedule = (file: string | null): void => {
+    if (file !== null && /graph\.json/.test(file)) {
+      return; // our own output
+    }
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      write();
+    }, 150);
+  };
+  mkdirSync(paths.nodesDir, { recursive: true });
+  mkdirSync(dirname(paths.journalFile), { recursive: true });
+  watch(paths.nodesDir, { recursive: true }, (_event, file) => schedule(file));
+  watch(dirname(paths.journalFile), { recursive: true }, (_event, file) => schedule(file));
+  out(`watching ${paths.nodesDir} and ${dirname(paths.journalFile)}`);
+  return code;
+}
+
+function writeAtomic(file: string, text: string): void {
+  mkdirSync(dirname(file), { recursive: true });
+  const tmp = `${file}.${process.pid}.tmp`;
+  writeFileSync(tmp, text);
+  renameSync(tmp, file);
 }
 
 function runNew(
@@ -683,6 +744,8 @@ export function main(
       return runStatus(cmdArgs, paths, resolvedDeps, out, err);
     case 'show':
       return runShow(cmdArgs, paths, resolvedDeps, out, err);
+    case 'graph':
+      return runGraph(cmdArgs, paths, resolvedDeps, out, err);
     case 'new':
       return runNew(cmdArgs, paths, out, err);
     case 'start':

@@ -18,3 +18,7 @@ archive/
 slices/*_out/_packets/
 slices/*_out/GDAD/
 slices/*_out/_returns/*.events.jsonl
+
+# derived views written by `gdad graph`
+/graph.md
+.gdad/graph.json

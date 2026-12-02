@@ -9,7 +9,7 @@ import { main, type Deps } from './cli.ts';
 import type { Receipt } from './types.ts';
 
 const USAGE =
-  'usage: gdad [-C <root>] [status | show <id> | new ... | start <id> ... | result <id> ... | activity <id> ... | accept|reject|defer|abandon <id> ...]';
+  'usage: gdad [-C <root>] [status | show <id> | graph [--watch] | new ... | start <id> ... | result <id> ... | activity <id> ... | accept|reject|defer|abandon <id> ...]';
 const FIXED_NOW_INPUT = '2026-12-02T10:00:00Z';
 const FIXED_NOW_ISO = new Date(FIXED_NOW_INPUT).toISOString();
 
