@@ -13,3 +13,7 @@ __pycache__/
 
 # archived files: kept on disk, out of the tree; tag archive/pre-archive-2026-10-12 has them
 archive/
+
+# rendered from slices/*.py by `slices acp --dry-run`
+slices/*_out/_prompts/
+slices/*_out/_packets/
