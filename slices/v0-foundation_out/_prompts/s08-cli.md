@@ -272,7 +272,8 @@ findingsBlock of the loadNodes findings then the duplicate_id findings, err "gda
 graph not built", return 1. Then readJournal, readReceipts and derive over the graph's node ids.
 released = (id) => releases(statuses.get(id)!).
 
-The ViewInput: graph; statuses; eligible = frontier(graph, released); activity = activityState for each
+The ViewInput: graph; statuses; eligible = frontier(graph, released) without the nodes whose state is 'deferred' or
+'abandoned' (a human said not now, or not at all); activity = activityState for each
 status whose state is 'running', non-null results only, with deps.now() and deps.isAlive; findings in this
 order: loadNodes, buildGraph, readJournal, readReceipts, derive, statusFindings(graph, released); now =
 deps.now().

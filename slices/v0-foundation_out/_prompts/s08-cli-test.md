@@ -374,7 +374,8 @@ findingsBlock of the loadNodes findings then the duplicate_id findings, err "gda
 graph not built", return 1. Then readJournal, readReceipts and derive over the graph's node ids.
 released = (id) => releases(statuses.get(id)!).
 
-The ViewInput: graph; statuses; eligible = frontier(graph, released); activity = activityState for each
+The ViewInput: graph; statuses; eligible = frontier(graph, released) without the nodes whose state is 'deferred' or
+'abandoned' (a human said not now, or not at all); activity = activityState for each
 status whose state is 'running', non-null results only, with deps.now() and deps.isAlive; findings in this
 order: loadNodes, buildGraph, readJournal, readReceipts, derive, statusFindings(graph, released); now =
 deps.now().
@@ -444,6 +445,8 @@ builds its own project.
     and appends.
 16. -C <root> from a different deps.cwd reads that root.
 17. A bad journal line shows as a bad_record finding in status; exit still 0.
+18. Project with only node a (no dependencies): status has "Eligible now: a"; defer a; status has
+    "Eligible now: (none)".
 Cases 18 and 19 use a project with nodes and no journal, so no output depends on the clock.
 18. The real entry point: spawnSync(process.execPath, ['--import', 'tsx', <absolute path of src/cli.ts>,
     '-C', root, 'status'], { cwd: <the repository root, the parent of the directory holding cli.ts>,
