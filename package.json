@@ -7,11 +7,15 @@
   },
   "scripts": {
     "test": "node --import tsx --test src/*.test.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "gdad": "tsx src/cli.ts"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
     "tsx": "^4.20.6",
     "typescript": "~5.9.3"
+  },
+  "dependencies": {
+    "yaml": "2.9.1"
   }
 }

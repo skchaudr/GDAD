@@ -1,0 +1,39 @@
+{
+  "slice": "s05-status",
+  "ok": true,
+  "error": null,
+  "requested": {
+    "model": "gemini-4-neon",
+    "thought_level": "medium",
+    "agent": "agy acp --sandbox"
+  },
+  "effective": {
+    "model": "gemini-4-neon",
+    "thought_level": "medium",
+    "legacyCurrentModelId": "gemini-4-neon-high",
+    "tier": "Google AI Pro"
+  },
+  "timeToFirstCodeSeconds": 73.14,
+  "totalSeconds": 85.56,
+  "toolCallCount": 0,
+  "toolCalls": [],
+  "returnedBytes": 7121,
+  "returnedLines": 246,
+  "quota": null,
+  "quotaMissing": "the reading before the send failed",
+  "quotaBefore": null,
+  "stopReason": "end_turn",
+  "usage": {
+    "inputTokens": 20217,
+    "outputTokens": 9953,
+    "cachedReadTokens": 0,
+    "cachedWriteTokens": 0,
+    "thoughtTokens": 8023,
+    "totalTokens": 30170
+  },
+  "stagedFiles": [
+    "/Users/sab-mini/repos/GDAD/.delta/worktrees/2pjvdvx5qs9r/GDAD/slices/v0-foundation_out/GDAD/src/status.ts"
+  ],
+  "rawEventsPath": "/Users/sab-mini/repos/GDAD/.delta/worktrees/2pjvdvx5qs9r/GDAD/slices/v0-foundation_out/_returns/s05-status.events.jsonl",
+  "rawReturnPath": "/Users/sab-mini/repos/GDAD/.delta/worktrees/2pjvdvx5qs9r/GDAD/slices/v0-foundation_out/_returns/s05-status.md"
+}

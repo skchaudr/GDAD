@@ -16,3 +16,5 @@ archive/
 
 # rendered from slices/*.py by `slices acp --dry-run`
 slices/*_out/_packets/
+slices/*_out/GDAD/
+slices/*_out/_returns/*.events.jsonl
