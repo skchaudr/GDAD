@@ -1,0 +1,617 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>GDAD Architecture Map</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: one spec-sheet column. A provenance filter sits on top, and every claim carries a source tag. */
+:root{
+  --bg:#F3F5F4; --surface:#FFFFFF; --ink:#161A1D; --muted:#5A646D; --rule:#D2D8D5;
+  --accent:#2346C8; --accent-bg:#E6EBFB;
+  --you:#16774A; --you-bg:#E1F1E8; --repo:#6A45B8; --repo-bg:#EDE7F8;
+  --prop:#9C5A00; --prop-bg:#FAEEDC; --open:#646C74; --open-bg:#E9ECEE;
+  --display:"Archivo","Helvetica Neue",Arial,sans-serif;
+  --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#101417; --surface:#171C20; --ink:#E3E8E6; --muted:#939FA8; --rule:#2A3237;
+    --accent:#8FA7FF; --accent-bg:#1C2440;
+    --you:#5BC890; --you-bg:#14281E; --repo:#B69BF0; --repo-bg:#231C36;
+    --prop:#EDB15A; --prop-bg:#2D2312; --open:#A0A9B1; --open-bg:#20262B;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#101417; --surface:#171C20; --ink:#E3E8E6; --muted:#939FA8; --rule:#2A3237;
+  --accent:#8FA7FF; --accent-bg:#1C2440;
+  --you:#5BC890; --you-bg:#14281E; --repo:#B69BF0; --repo-bg:#231C36;
+  --prop:#EDB15A; --prop-bg:#2D2312; --open:#A0A9B1; --open-bg:#20262B;
+  color-scheme:dark;
+}
+body{background:var(--bg);color:var(--ink);font:400 15px/1.6 var(--body)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.wrap{max-width:1080px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.eyebrow{font:500 11px/1.4 var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+header.top{padding-block:40px 22px}
+h1{font-family:var(--display);font-stretch:76%;font-weight:800;font-size:clamp(2.3rem,6vw,3.6rem);line-height:.98;letter-spacing:-.01em;margin:10px 0 14px;text-wrap:balance}
+.lede{max-width:62ch;font-size:16.5px;margin:0 0 8px}
+.note{max-width:62ch;color:var(--muted);font-size:14px;margin:0}
+
+/* filter */
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-block:1px solid var(--rule)}
+.filter{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding-block:10px}
+.filter .lab{margin-right:4px}
+.filter button{font:500 13px/1 var(--body);color:var(--ink);background:var(--surface);border:1px solid var(--rule);border-radius:999px;padding:7px 12px;cursor:pointer;display:inline-flex;gap:7px;align-items:center}
+.filter button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.sw{width:10px;height:10px;border-radius:2px;display:inline-block;box-sizing:border-box}
+.sw.you{background:var(--you)}
+.sw.repo{background:var(--repo-bg);border:1.5px solid var(--repo)}
+.sw.prop{background:var(--prop-bg);border:1.5px dashed var(--prop)}
+.sw.open{border:1.5px dotted var(--open)}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* provenance tags */
+.tag{font:500 10px/1 var(--mono);text-transform:uppercase;letter-spacing:.07em;padding:4px 0;border-radius:3px;min-width:72px;text-align:center;display:inline-block;border:1px solid transparent;white-space:nowrap;box-sizing:border-box}
+[data-p="you"] .tag{background:var(--you);border-color:var(--you);color:var(--surface)}
+[data-p="repo"] .tag{background:var(--repo-bg);border-color:var(--repo);color:var(--repo)}
+[data-p="prop"] .tag{background:var(--prop-bg);border:1px dashed var(--prop);color:var(--prop)}
+[data-p="open"] .tag{background:transparent;border:1px dotted var(--open);color:var(--open)}
+main [data-p]{transition:opacity .2s ease}
+main[data-filter="you"] [data-p]:not([data-p="you"]),
+main[data-filter="repo"] [data-p]:not([data-p="repo"]),
+main[data-filter="prop"] [data-p]:not([data-p="prop"]),
+main[data-filter="open"] [data-p]:not([data-p="open"]){opacity:.16}
+
+/* sections */
+section{padding-block:46px 6px}
+h2{font-family:var(--display);font-stretch:84%;font-weight:750;font-size:clamp(1.55rem,3.2vw,2.1rem);line-height:1.08;margin:6px 0 8px;text-wrap:balance}
+.sub{color:var(--muted);max-width:64ch;margin:0 0 22px}
+.part{display:flex;gap:14px;align-items:center;margin-top:30px}
+.part::after{content:"";flex:1;height:1px;background:var(--rule)}
+.part span{font:600 12px var(--mono);text-transform:uppercase;letter-spacing:.1em;color:var(--accent)}
+
+ul.items{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+ul.items li{display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;align-items:baseline}
+
+/* discovery steps */
+ol.steps{list-style:none;margin:0;padding:0;border-top:1px solid var(--rule)}
+.step{display:grid;grid-template-columns:230px minmax(0,1fr);gap:32px;padding-block:24px;border-bottom:1px solid var(--rule)}
+.step .n{font:500 11px var(--mono);color:var(--accent);letter-spacing:.08em;text-transform:uppercase}
+.step h3{font-family:var(--display);font-stretch:90%;font-weight:700;font-size:20px;line-height:1.15;margin:4px 0 6px;text-wrap:balance}
+.step .gen{color:var(--muted);font-size:14px;margin:0}
+.qa{display:grid;gap:16px}
+.q{font:500 12px/1.4 var(--mono);color:var(--muted);margin:0 0 6px}
+.menu{display:grid;gap:10px}
+.menu div{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.menu .eyebrow{min-width:118px}
+.pill{font:500 12.5px/1 var(--mono);border:1px solid var(--rule);background:var(--surface);border-radius:4px;padding:6px 8px}
+.cat{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;margin-bottom:14px}
+.chip{border:1px solid var(--rule);background:var(--surface);border-radius:6px;padding:10px 12px;display:grid;gap:3px}
+.chip b{font-family:var(--display);font-stretch:92%;font-weight:650;font-size:15px;line-height:1.2}
+.chip .why{font-size:13px;line-height:1.4;color:var(--muted)}
+.v{font:500 10px var(--mono);text-transform:uppercase;letter-spacing:.08em}
+.chip.keep{border-color:var(--accent)}
+.chip.keep .v{color:var(--accent)}
+.chip.cut{background:transparent}
+.chip.cut b{color:var(--muted)}
+.chip.cut .v{color:var(--muted)}
+
+/* first pass vs landed */
+.diff{border-top:1px solid var(--rule)}
+.drow{display:grid;grid-template-columns:140px minmax(0,1fr) 24px minmax(0,1.35fr);gap:16px;padding-block:14px;border-bottom:1px solid var(--rule);align-items:baseline}
+.drow.head{padding-block:10px}
+.drow .topic{font-weight:600}
+.drow .was{color:var(--muted)}
+.drow .to{color:var(--muted);font-family:var(--mono)}
+.drow .now{display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;align-items:baseline}
+code{font:500 .9em var(--mono);background:var(--bg);border:1px solid var(--rule);border-radius:3px;padding:0 4px}
+
+/* diagram */
+.fig{background:var(--surface);border:1px solid var(--rule);border-radius:8px;overflow-x:auto}
+.fig svg{display:block;min-width:760px;width:100%;height:auto}
+.scroll-hint{display:none}
+.shape{fill:var(--surface);stroke:var(--muted);stroke-width:1.4}
+.shape.tol{stroke-dasharray:5 4}
+.shape.core{stroke:var(--ink);stroke-width:2.2}
+.fold{fill:none;stroke:var(--muted);stroke-width:1.4}
+.bx{cursor:pointer;outline:none}
+.bx:hover .shape{stroke:var(--accent)}
+.bx:focus-visible .shape{stroke:var(--accent);stroke-width:3}
+.bx.sel .shape{fill:var(--accent-bg);stroke:var(--accent);stroke-width:2.4}
+.t{font-family:var(--display);font-stretch:92%;font-weight:680;font-size:15px;fill:var(--ink)}
+.s{font-family:var(--mono);font-size:11px;fill:var(--muted)}
+.ln{fill:none;stroke:var(--muted);stroke-width:1.5}
+.ln.acc{stroke:var(--accent);stroke-dasharray:5 4}
+.ahd{fill:var(--muted)}
+.aha{fill:var(--accent)}
+.lb{font-family:var(--mono);font-size:11px;fill:var(--muted)}
+.lb.acc{fill:var(--accent)}
+.ring{fill:none;stroke:var(--accent);stroke-width:1.3;stroke-dasharray:2 4}
+.lg{fill:var(--surface);stroke:var(--muted);stroke-width:1.2}
+.lg.tol{stroke-dasharray:3 2}
+.lg.ring2{fill:none;stroke:var(--accent);stroke-dasharray:2 3}
+.panel{margin-top:14px;background:var(--surface);border:1px solid var(--rule);border-radius:8px;padding:18px 20px 20px}
+.panel h3{font-family:var(--display);font-stretch:88%;font-weight:750;font-size:22px;margin:4px 0 4px}
+.panel .what{margin:0 0 14px;color:var(--muted);max-width:64ch}
+
+/* tables */
+.tbl{overflow-x:auto;border:1px solid var(--rule);border-radius:8px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+.stack table{min-width:640px}
+.mx table{min-width:760px}
+th{font:500 10.5px/1.3 var(--mono);text-transform:uppercase;letter-spacing:.07em;color:var(--muted);text-align:left;padding:11px 14px;border-bottom:1px solid var(--rule);vertical-align:bottom}
+td{padding:11px 14px;border-bottom:1px solid var(--rule);vertical-align:top}
+tbody tr:last-child td{border-bottom:0}
+td.pick{font-weight:600}
+td.alt{color:var(--muted)}
+td.c,th.c{text-align:center}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--accent)}
+
+/* build order */
+ol.build{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+ol.build li{background:var(--surface);border:1px solid var(--rule);border-radius:8px;padding:14px;display:grid;gap:8px;align-content:start}
+ol.build .n{font:500 11px var(--mono);color:var(--accent);letter-spacing:.08em;text-transform:uppercase}
+ol.build b{font-family:var(--display);font-stretch:92%;font-weight:700;font-size:16px;line-height:1.2}
+ol.build p{margin:0;font-size:13.5px;color:var(--muted);line-height:1.5}
+.guards{margin-top:14px}
+.later{margin-top:26px}
+footer{padding-block:40px 56px;color:var(--muted);font-size:13px}
+
+@media (max-width:860px){
+  ol.build{grid-template-columns:1fr 1fr}
+}
+@media (max-width:720px){
+  .step{grid-template-columns:1fr;gap:14px}
+  .drow{grid-template-columns:1fr;gap:6px}
+  .drow.head{display:none}
+  .drow .to{display:none}
+  .drow .was::before{content:"First pass: ";font-weight:500}
+  .scroll-hint{display:block;margin:8px 0 0}
+  ol.build{grid-template-columns:1fr}
+  .menu .eyebrow{min-width:0;width:100%}
+}
+@media (prefers-reduced-motion:reduce){main [data-p]{transition:none}}
+</style>
+
+<header class="top wrap">
+  <div class="eyebrow">GDAD · TypeScript rebuild of GDDP</div>
+  <h1>GDAD Architecture Map</h1>
+  <p class="lede">How to choose each piece of the architecture and stack, what got proposed along the way, and what it landed on. Every item is tagged by where it came from.</p>
+  <p class="note">Repo items come from Fable's read of the GDDP repo. I haven't seen the repo, so check those against it.</p>
+</header>
+
+<div class="bar">
+  <div class="wrap filter" role="group" aria-label="Filter by source">
+    <span class="eyebrow lab">Show</span>
+    <button type="button" id="f-all" data-f="all" aria-pressed="true">All</button>
+    <button type="button" id="f-you" data-f="you" aria-pressed="false"><i class="sw you"></i>You decided</button>
+    <button type="button" id="f-repo" data-f="repo" aria-pressed="false"><i class="sw repo"></i>From the repo</button>
+    <button type="button" id="f-prop" data-f="prop" aria-pressed="false"><i class="sw prop"></i>Proposed</button>
+    <button type="button" id="f-open" data-f="open" aria-pressed="false"><i class="sw open"></i>Open</button>
+  </div>
+</div>
+
+<main class="wrap">
+
+  <div class="part"><span>How to choose</span></div>
+
+  <section id="process" style="padding-top:18px">
+    <div class="eyebrow">The discovery process</div>
+    <h2>Same five steps for every piece, answered with GDAD's real answers</h2>
+    <p class="sub">The left column is the general method. The right column is what it produces when you feed it GDAD's actual constraints instead of generic ones.</p>
+
+    <ol class="steps">
+      <li class="step">
+        <div>
+          <div class="n">Step 1</div>
+          <h3>Start from the catalog</h3>
+          <p class="gen">There is a standard list of architecture styles. Most architects start there.</p>
+        </div>
+        <div class="menu">
+          <div><span class="eyebrow">One codebase</span><span class="pill">Layered</span><span class="pill">Hexagonal / Clean / Onion</span><span class="pill">Pipeline</span><span class="pill">Microkernel</span><span class="pill">Modular monolith</span></div>
+          <div><span class="eyebrow">Across processes</span><span class="pill">Client-server</span><span class="pill">Event-driven</span><span class="pill">Microservices</span><span class="pill">Serverless</span><span class="pill">Space-based</span></div>
+          <div><span class="eyebrow">State</span><span class="pill">Event sourcing</span><span class="pill">CQRS</span><span class="pill">State machine</span></div>
+        </div>
+      </li>
+
+      <li class="step">
+        <div>
+          <div class="n">Step 2</div>
+          <h3>Answer three questions from the project</h3>
+          <p class="gen">These are the scoring criteria. Generic answers give a generic design.</p>
+        </div>
+        <div class="qa">
+          <div>
+            <p class="q">What must never change silently?</p>
+            <ul class="items">
+              <li data-p="repo"><span class="tag">Repo</span><span>The three records GDAD writes: executor result, receipt, journal line. Strict, versioned, checked at every boundary.</span></li>
+              <li data-p="repo"><span class="tag">Repo</span><span>The node is different. You write it by hand, so it's read tolerantly.</span></li>
+            </ul>
+          </div>
+          <div>
+            <p class="q">What will change?</p>
+            <ul class="items">
+              <li data-p="repo"><span class="tag">Repo</span><span>The executor command and the evaluator model. Both are config strings.</span></li>
+            </ul>
+          </div>
+          <div>
+            <p class="q">What matters most, ranked?</p>
+            <ul class="items">
+              <li data-p="repo"><span class="tag">Repo</span><span>The nine invariants. Invariants 8 and 4, the ones GDDP actually broke, break ties.</span></li>
+              <li data-p="you"><span class="tag">You</span><span>Extreme pragmatism: the least machinery that does the job.</span></li>
+            </ul>
+          </div>
+        </div>
+      </li>
+
+      <li class="step">
+        <div>
+          <div class="n">Step 3</div>
+          <h3>Shortlist against the answers</h3>
+          <p class="gen">Keep what matches the answers and cross off the rest, with a reason for each.</p>
+        </div>
+        <div>
+          <div class="cat">
+            <div class="chip keep"><span class="v">Keep</span><b>Pipeline</b><span class="why">Node, execute, evaluate, receipt is a fixed sequence of stages.</span></div>
+            <div class="chip keep"><span class="v">Keep, as one rule</span><b>Hexagonal idea</b><span class="why">A pure center that doesn't know which executor it's using.</span></div>
+            <div class="chip keep"><span class="v">Keep</span><b>Event sourcing</b><span class="why">Status is derived from the journal and receipts.</span></div>
+            <div class="chip keep"><span class="v">Keep</span><b>State machine</b><span class="why">One lifecycle every node travels.</span></div>
+            <div class="chip cut"><span class="v">Cut</span><b>Microkernel</b><span class="why">The executor is a config string, not a plugin system.</span></div>
+            <div class="chip cut"><span class="v">Cut</span><b>Layered</b><span class="why">The flow is a sequence of stages, not tiers.</span></div>
+            <div class="chip cut"><span class="v">Cut</span><b>Microservices, serverless, space-based</b><span class="why">Single-user tool with no distributed scale.</span></div>
+          </div>
+          <ul class="items">
+            <li data-p="prop"><span class="tag">Proposed</span><span>These verdicts. To compare the survivors, rate each on your top qualities (testability, simplicity, auditability), the way Richards &amp; Ford's <i>Fundamentals of Software Architecture</i> star-rates styles.</span></li>
+          </ul>
+        </div>
+      </li>
+
+      <li class="step">
+        <div>
+          <div class="n">Step 4</div>
+          <h3>Take the smallest dose</h3>
+          <p class="gen">Use the least structure that still delivers the benefit.</p>
+        </div>
+        <ul class="items">
+          <li data-p="repo"><span class="tag">Repo</span><span>The hexagonal idea becomes one import rule on <code>derive()</code>, not a tree of folders.</span></li>
+          <li data-p="repo"><span class="tag">Repo</span><span>Swappable parts become one command template, not four ports with adapters.</span></li>
+          <li data-p="repo"><span class="tag">Repo</span><span>Guards only for failures you've seen or know are coming, and those go in up front.</span></li>
+        </ul>
+      </li>
+
+      <li class="step">
+        <div>
+          <div class="n">Step 5</div>
+          <h3>Encode it so it can't drift</h3>
+          <p class="gen">A decision only holds if something checks it.</p>
+        </div>
+        <ul class="items">
+          <li data-p="prop"><span class="tag">Proposed</span><span>An ADR: a few lines on what was chosen and why.</span></li>
+          <li data-p="prop"><span class="tag">Proposed</span><span>A lint rule (dependency-cruiser) that fails the build if <code>derive()</code> imports disk, git, or LLM code.</span></li>
+          <li data-p="you"><span class="tag">You</span><span>Tests written blind, before the implementation exists.</span></li>
+        </ul>
+      </li>
+    </ol>
+  </section>
+
+  <div class="part"><span>What got proposed</span></div>
+
+  <section id="shrink" style="padding-top:18px">
+    <div class="eyebrow">First pass vs. landed</div>
+    <h2>The first proposal shrank once real answers came in</h2>
+    <p class="sub">My first pass ran the same questions from scratch. Fable ran them against the repo. The difference is the lesson: same method, real answers, much smaller result.</p>
+
+    <div class="diff">
+      <div class="drow head">
+        <span></span>
+        <span class="eyebrow">First pass · Claude, from scratch</span>
+        <span></span>
+        <span class="eyebrow">Landed</span>
+      </div>
+      <div class="drow">
+        <span class="topic">Structure</span>
+        <span class="was">Six folders: contracts, core, ports, adapters, app, cli</span>
+        <span class="to">→</span>
+        <div class="now" data-p="repo"><span class="tag">Repo</span><span>One pure function plus one import rule</span></div>
+      </div>
+      <div class="drow">
+        <span class="topic">Swappable parts</span>
+        <span class="was">Ports for executor, evaluator, store, viewer</span>
+        <span class="to">→</span>
+        <div class="now" data-p="repo"><span class="tag">Repo</span><span>Two config strings and one command template</span></div>
+      </div>
+      <div class="drow">
+        <span class="topic">Contracts</span>
+        <span class="was">Node and records all treated as strict contracts</span>
+        <span class="to">→</span>
+        <div class="now" data-p="repo"><span class="tag">Repo</span><span>Records strict, node tolerant. Proposed floor: a node missing criteria or milestones fails loudly.</span></div>
+      </div>
+      <div class="drow">
+        <span class="topic">Guards</span>
+        <span class="was">Add one after a failure shows up</span>
+        <span class="to">→</span>
+        <div class="now" data-p="repo"><span class="tag">Repo</span><span>Known failures guarded up front: duplicate dispatch, index.lock, evaluator crash isolation</span></div>
+      </div>
+      <div class="drow">
+        <span class="topic">Operator</span>
+        <span class="was">A <code>cli/</code> folder and nothing else</span>
+        <span class="to">→</span>
+        <div class="now" data-p="repo"><span class="tag">Repo</span><span>Viewer feed, accept and reject with cascade, provisional state</span></div>
+      </div>
+      <div class="drow">
+        <span class="topic">Walking skeleton</span>
+        <span class="was">Fake executor and fake evaluator</span>
+        <span class="to">→</span>
+        <div class="now" data-p="repo"><span class="tag">Repo</span><span>Stand-ins are fine, but the receipt must be real. A receipt nobody read was GDDP's failure.</span></div>
+      </div>
+      <div class="drow">
+        <span class="topic">Zod</span>
+        <span class="was">Offered as a library pick</span>
+        <span class="to">→</span>
+        <div class="now" data-p="you"><span class="tag">You</span><span>Follows from your TypeScript decision. Fable flagged it as a language call because the old repo is Python.</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="arch">
+    <div class="eyebrow">The landed shape</div>
+    <h2>A pipeline with one pure function at the center</h2>
+    <p class="sub">Work flows around the loop. Status is never stored; <code>derive()</code> computes it from the records. Select any box to see its contract.</p>
+
+    <div class="fig">
+      <svg viewBox="0 0 960 495" aria-label="GDAD loop: node file, dispatch, executor, executor result, evaluator, receipt, journal, derive, viewer, and you">
+        <defs>
+          <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ahd"/></marker>
+          <marker id="aha" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="aha"/></marker>
+        </defs>
+
+        <rect class="ring" x="243" y="266" width="234" height="100" rx="12"/>
+        <text class="lb acc" x="360" y="386" text-anchor="middle">no disk · git · LLM imports</text>
+
+        <path class="ln" d="M225 56 H251" marker-end="url(#ah)"/>
+        <path class="ln" d="M465 56 H491" marker-end="url(#ah)"/>
+        <path class="ln" d="M705 56 H731" marker-end="url(#ah)"/>
+        <path class="ln" d="M840 92 V146" marker-end="url(#ah)"/>
+        <text class="lb" x="850" y="124">at its SHA</text>
+        <path class="ln" d="M735 186 H709" marker-end="url(#ah)"/>
+        <path class="ln acc" d="M560 150 V96" marker-end="url(#aha)"/>
+        <text class="lb acc" x="570" y="127">milestone findings</text>
+        <path class="ln" d="M600 222 V276" marker-end="url(#ah)"/>
+        <text class="lb" x="610" y="254">appended</text>
+        <path class="ln" d="M495 316 H469" marker-end="url(#ah)"/>
+        <path class="ln" d="M255 316 H229" marker-end="url(#ah)"/>
+        <path class="ln acc" d="M360 266 V96" marker-end="url(#aha)"/>
+        <text class="lb acc" x="350" y="176" text-anchor="end">frontier:</text>
+        <text class="lb acc" x="350" y="192" text-anchor="end">next ready node</text>
+        <path class="ln" d="M120 352 V406" marker-end="url(#ah)"/>
+        <text class="lb" x="130" y="384">you review</text>
+        <path class="ln" d="M225 446 H600 V356" marker-end="url(#ah)"/>
+        <text class="lb" x="240" y="437">accept / reject · cascades downstream</text>
+
+        <g class="bx" data-id="node" tabindex="0" role="button" aria-label="Node file">
+          <path class="shape tol" d="M15 20 H211 L225 34 V92 H15 Z"/><path class="fold" d="M211 20 V34 H225"/>
+          <text class="t" x="31" y="52">Node file</text><text class="s" x="31" y="74">YAML · you write it</text>
+        </g>
+        <g class="bx" data-id="dispatch" tabindex="0" role="button" aria-label="Dispatch">
+          <rect class="shape" x="255" y="20" width="210" height="72" rx="6"/>
+          <text class="t" x="271" y="52">Dispatch</text><text class="s" x="271" y="74">one command template</text>
+        </g>
+        <g class="bx" data-id="executor" tabindex="0" role="button" aria-label="Executor">
+          <rect class="shape" x="495" y="20" width="210" height="72" rx="6"/>
+          <text class="t" x="511" y="52">Executor</text><text class="s" x="511" y="74">does work · commits</text>
+        </g>
+        <g class="bx" data-id="result" tabindex="0" role="button" aria-label="Executor result">
+          <path class="shape" d="M735 20 H931 L945 34 V92 H735 Z"/><path class="fold" d="M931 20 V34 H945"/>
+          <text class="t" x="751" y="52">Executor result</text><text class="s" x="751" y="74">record · per milestone</text>
+        </g>
+        <g class="bx" data-id="evaluator" tabindex="0" role="button" aria-label="Evaluator">
+          <rect class="shape" x="735" y="150" width="210" height="72" rx="6"/>
+          <text class="t" x="751" y="182">Evaluator</text><text class="s" x="751" y="204">grades the commit</text>
+        </g>
+        <g class="bx" data-id="receipt" tabindex="0" role="button" aria-label="Receipt">
+          <path class="shape" d="M495 150 H691 L705 164 V222 H495 Z"/><path class="fold" d="M691 150 V164 H705"/>
+          <text class="t" x="511" y="182">Receipt</text><text class="s" x="511" y="204">record · finding → path</text>
+        </g>
+        <g class="bx" data-id="journal" tabindex="0" role="button" aria-label="Journal">
+          <path class="shape" d="M495 280 H691 L705 294 V352 H495 Z"/><path class="fold" d="M691 280 V294 H705"/>
+          <text class="t" x="511" y="312">Journal</text><text class="s" x="511" y="334">record · append-only</text>
+        </g>
+        <g class="bx" data-id="derive" tabindex="0" role="button" aria-label="derive function">
+          <rect class="shape core" x="255" y="280" width="210" height="72" rx="6"/>
+          <text class="t" x="271" y="312">derive()</text><text class="s" x="271" y="334">pure · status + frontier</text>
+        </g>
+        <g class="bx" data-id="viewer" tabindex="0" role="button" aria-label="Viewer and CLI">
+          <rect class="shape" x="15" y="280" width="210" height="72" rx="6"/>
+          <text class="t" x="31" y="312">Viewer / CLI</text><text class="s" x="31" y="334">what you watch</text>
+        </g>
+        <g class="bx" data-id="human" tabindex="0" role="button" aria-label="You">
+          <rect class="shape" x="15" y="410" width="210" height="72" rx="36"/>
+          <text class="t" x="39" y="442">You</text><text class="s" x="39" y="464">accept · reject</text>
+        </g>
+
+        <text class="lb" x="745" y="300">KEY</text>
+        <path class="lg tol" d="M745 316 H764 L771 323 V334 H745 Z"/><text class="lb" x="781" y="329">Tolerant file</text>
+        <path class="lg" d="M745 346 H764 L771 353 V364 H745 Z"/><text class="lb" x="781" y="359">Strict record</text>
+        <rect class="lg" x="745" y="376" width="26" height="18" rx="3"/><text class="lb" x="781" y="389">Process</text>
+        <rect class="lg" x="745" y="406" width="26" height="18" rx="9"/><text class="lb" x="781" y="419">Person</text>
+        <rect class="lg ring2" x="745" y="436" width="26" height="18" rx="5"/><text class="lb" x="781" y="449">Import rule</text>
+      </svg>
+    </div>
+    <p class="eyebrow scroll-hint">Scroll the diagram sideways</p>
+
+    <div class="panel" id="panel" aria-live="polite"></div>
+  </section>
+
+  <section id="stack">
+    <div class="eyebrow">Tech stack</div>
+    <h2>One tool per job</h2>
+    <p class="sub">Each row is a job the codebase needs done. Open rows are still yours to decide.</p>
+    <div class="tbl stack">
+      <table>
+        <thead><tr><th>Source</th><th>Job</th><th>Pick</th><th>Alternatives</th></tr></thead>
+        <tbody>
+          <tr data-p="you"><td><span class="tag">You</span></td><td>Language</td><td class="pick">TypeScript</td><td class="alt">GDDP was Python</td></tr>
+          <tr data-p="prop"><td><span class="tag">Proposed</span></td><td>Contracts: type, runtime check, JSON Schema</td><td class="pick">Zod</td><td class="alt">Valibot, ArkType, TypeBox</td></tr>
+          <tr data-p="open"><td><span class="tag">Open</span></td><td>Runtime</td><td class="pick">Node or Bun</td><td class="alt">Bun runs TypeScript directly</td></tr>
+          <tr data-p="prop"><td><span class="tag">Proposed</span></td><td>Tests</td><td class="pick">Vitest</td><td class="alt">Jest</td></tr>
+          <tr data-p="prop"><td><span class="tag">Proposed</span></td><td>Testing the tests</td><td class="pick">fast-check, Stryker</td><td class="alt">Property tests, mutation tests</td></tr>
+          <tr data-p="open"><td><span class="tag">Open</span></td><td>Node lifecycle in code</td><td class="pick">XState or a plain function</td><td class="alt">Library earns its place if the lifecycle grows</td></tr>
+          <tr data-p="you"><td><span class="tag">You</span></td><td>Drawing the lifecycle</td><td class="pick">Stately Studio</td><td class="alt">Drawing board only. The machine's code lives in the repo.</td></tr>
+          <tr data-p="prop"><td><span class="tag">Proposed</span></td><td>Running executors</td><td class="pick">execa</td><td class="alt">Node's child_process</td></tr>
+          <tr data-p="prop"><td><span class="tag">Proposed</span></td><td>Git</td><td class="pick">git CLI</td><td class="alt">Same commands you already use</td></tr>
+          <tr data-p="repo"><td><span class="tag">Repo</span></td><td>Storage</td><td class="pick">Files</td><td class="alt">No database</td></tr>
+          <tr data-p="prop"><td><span class="tag">Proposed</span></td><td>File formats</td><td class="pick">YAML for nodes, JSON and JSONL for records</td><td class="alt">YAML for hand-writing, JSON for machine-writing</td></tr>
+          <tr data-p="prop"><td><span class="tag">Proposed</span></td><td>Architecture guard</td><td class="pick">dependency-cruiser</td><td class="alt">One rule: keep <code>derive()</code> pure</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="patterns">
+    <div class="eyebrow">Codebase design patterns</div>
+    <h2>Which pattern serves which need</h2>
+    <p class="sub">Every pattern earns its place by serving at least one of the project's needs.</p>
+    <div class="tbl mx">
+      <table>
+        <thead><tr><th>Source</th><th>Pattern</th><th>In GDAD</th><th class="c">Fail loud</th><th class="c">Auditable</th><th class="c">Deter&shy;ministic</th><th class="c">Swappable</th><th class="c">Testable</th><th class="c">You in control</th></tr></thead>
+        <tbody>
+          <tr data-p="prop"><td><span class="tag">Proposed</span></td><td class="pick">Parse at the boundary</td><td class="alt">Zod checks each record as it enters, once</td><td class="c"><i class="dot" aria-label="yes"></i></td><td></td><td></td><td></td><td></td><td></td></tr>
+          <tr data-p="repo"><td><span class="tag">Repo</span></td><td class="pick">Discriminated union</td><td class="alt">A result is reached or blocked; an unhandled case won't compile</td><td class="c"><i class="dot" aria-label="yes"></i></td><td></td><td></td><td></td><td></td><td></td></tr>
+          <tr data-p="repo"><td><span class="tag">Repo</span></td><td class="pick">Reducer</td><td class="alt"><code>derive()</code> folds records into status</td><td></td><td class="c"><i class="dot" aria-label="yes"></i></td><td class="c"><i class="dot" aria-label="yes"></i></td><td></td><td class="c"><i class="dot" aria-label="yes"></i></td><td></td></tr>
+          <tr data-p="repo"><td><span class="tag">Repo</span></td><td class="pick">Append-only records</td><td class="alt">Never edit, only add; a restore is a new line</td><td></td><td class="c"><i class="dot" aria-label="yes"></i></td><td></td><td></td><td></td><td class="c"><i class="dot" aria-label="yes"></i></td></tr>
+          <tr data-p="repo"><td><span class="tag">Repo</span></td><td class="pick">Command template</td><td class="alt">Each executor is one config string</td><td></td><td></td><td></td><td class="c"><i class="dot" aria-label="yes"></i></td><td></td><td></td></tr>
+          <tr data-p="prop"><td><span class="tag">Proposed</span></td><td class="pick">Schema versioning</td><td class="alt">Every record carries a version number</td><td></td><td class="c"><i class="dot" aria-label="yes"></i></td><td></td><td></td><td></td><td></td></tr>
+          <tr data-p="you"><td><span class="tag">You</span></td><td class="pick">State machine</td><td class="alt">One node lifecycle; a missing arrow is an undecided case</td><td class="c"><i class="dot" aria-label="yes"></i></td><td></td><td></td><td></td><td class="c"><i class="dot" aria-label="yes"></i></td><td></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="order">
+    <div class="eyebrow">Build order</div>
+    <h2>From contracts to a running loop</h2>
+    <p class="sub">Each step proves the one before it.</p>
+    <ol class="build">
+      <li data-p="you"><span class="n">Step 1</span><b>Pin the records</b><p>Executor result first, then the receipt and the journal line.</p><span class="tag">You</span></li>
+      <li data-p="repo"><span class="n">Step 2</span><b>Build derive()</b><p>Tests written blind, then the implementation.</p><span class="tag">Repo</span></li>
+      <li data-p="repo"><span class="n">Step 3</span><b>Walking skeleton</b><p>One node, one milestone, stand-ins allowed. A real receipt lands, the frontier moves, the viewer shows it.</p><span class="tag">Repo</span></li>
+      <li data-p="prop"><span class="n">Step 4</span><b>Swap in the real parts</b><p>The real executor first, then the real evaluator.</p><span class="tag">Proposed</span></li>
+      <li data-p="repo"><span class="n">Step 5</span><b>Close the loop</b><p>Accept and reject with cascade, retries, corrective nodes.</p><span class="tag">Repo</span></li>
+    </ol>
+    <ul class="items guards">
+      <li data-p="repo"><span class="tag">Repo</span><span>Guards for duplicate dispatch, index.lock, and evaluator crash isolation go in from day one.</span></li>
+    </ul>
+
+    <div class="later">
+      <div class="eyebrow">Still your call</div>
+      <ul class="items" style="margin-top:12px">
+        <li data-p="open"><span class="tag">Open</span><span>The executor result's full field list.</span></li>
+        <li data-p="open"><span class="tag">Open</span><span>Provisional nodes: an extra stop at the front of the one lifecycle, or a lifecycle of their own.</span></li>
+        <li data-p="open"><span class="tag">Open</span><span>XState in the runtime, or a plain function.</span></li>
+        <li data-p="open"><span class="tag">Open</span><span>Node or Bun.</span></li>
+        <li data-p="open"><span class="tag">Open</span><span>How many retries before a node is marked blocked.</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <footer>Sources: your decisions in this conversation, Fable's read of the GDDP repo, and my proposals. Nothing here was checked against the repo directly.</footer>
+</main>
+
+<script>
+(function(){
+  var main = document.querySelector("main");
+  var buttons = document.querySelectorAll(".filter button");
+  buttons.forEach(function(b){
+    b.addEventListener("click", function(){
+      var f = b.getAttribute("data-f");
+      if (f === "all") { main.removeAttribute("data-filter"); } else { main.setAttribute("data-filter", f); }
+      buttons.forEach(function(x){ x.setAttribute("aria-pressed", String(x === b)); });
+    });
+  });
+
+  var TAGS = {you:"You", repo:"Repo", prop:"Proposed", open:"Open"};
+  var D = {
+    node:{t:"Node file", w:"The task packet you write: scope, acceptance criteria, milestones.", i:[
+      ["you","Node schema v1 is locked."],
+      ["you","Milestones let the evaluator grade mid-run. Usually one for a small node, two for a bigger one, no fixed number."],
+      ["repo","Read tolerantly. The reader must not pin the schema, so an unfamiliar field doesn't break it."],
+      ["prop","Tolerance has a floor: a node with no criteria or no milestones fails loudly instead of running."]]},
+    dispatch:{t:"Dispatch", w:"Turns a ready node into an executor run.", i:[
+      ["repo","The executor is a config string filled into one command template. An adapter hierarchy is on the not-building list."],
+      ["repo","Guard against duplicate dispatch from day one."],
+      ["prop","Run the command with execa: the packet goes in, a result record comes out."]]},
+    executor:{t:"Executor", w:"Any coding agent that does the node's work. GDAD reads what it leaves behind.", i:[
+      ["you","Does the work and commits it."],
+      ["you","Gets milestone receipts as they land and may do a final pass before ending its run."],
+      ["you","Its status is visible live, so a stall shows up while it's happening."],
+      ["repo","Guard against git index.lock collisions."]]},
+    result:{t:"Executor result", w:"What the executor returns: one entry per milestone, plus the final completion.", i:[
+      ["repo","Each entry is reached or blocked, and blocked carries a reason. An executor with no way to say it's stuck fakes progress."],
+      ["repo","Every entry is bound to a commit SHA, so the grade can be reproduced."],
+      ["repo","Criteria are referenced by ID and never restated."],
+      ["prop","Lists which milestone findings it addressed, so the final grade checks the fixes instead of trusting them."],
+      ["open","The full field list is the next thing to design."]]},
+    evaluator:{t:"Evaluator", w:"Grades the commit against the node's intent, scope, and criteria.", i:[
+      ["you","Grades at each milestone and at the end."],
+      ["repo","Never halts or retries the run. It may propose a provisional corrective node."],
+      ["repo","Crash isolation is a known guard, built in up front."],
+      ["prop","Runs pre-written tests for criteria a test can check, and spends judgment on the rest."]]},
+    receipt:{t:"Receipt", w:"The evaluator's verdict, written as a record.", i:[
+      ["you","Every finding points at a path."],
+      ["prop","Passes cite their evidence too, not just failures."],
+      ["repo","Has a slot for a proposed corrective node."]]},
+    journal:{t:"Journal", w:"The append-only log of what happened.", i:[
+      ["repo","Append-only. It also serves as the queue and the lock."],
+      ["you","On retries, the most recent attempt wins. An earlier result is restored by appending a line, never by editing one."],
+      ["open","Not built yet. Its line format is one of the three records to pin down."]]},
+    derive:{t:"derive()", w:"The one pure function at the center: journal and receipts in, status out.", i:[
+      ["repo","Returns each node's status, the frontier, and the timeline. Status is computed, never stored."],
+      ["you","The frontier only moves on a passing final receipt."],
+      ["you","A failed milestone triggers a retry when the work isn't usable, or a corrective node bridging to the next node when it is."],
+      ["repo","Imports nothing that touches disk, git, or an LLM. One lint rule enforces it."],
+      ["prop","Passed milestones act as save points. Retries are capped, then the node is marked blocked."],
+      ["prop","First target for the blind-test workflow."],
+      ["open","Lifecycle rules live in an XState machine or a plain function."]]},
+    viewer:{t:"Viewer / CLI", w:"Where you watch the graph.", i:[
+      ["repo","The viewer is already decided. GDAD exports status in the shape it reads."],
+      ["you","Shows live executor state, not just results after the fact."]]},
+    human:{t:"You", w:"The final say on every node.", i:[
+      ["repo","Accept and reject are journal records, so status reflects them."],
+      ["repo","A reject cascades to downstream nodes. The graph already knows what depends on what."],
+      ["open","Provisional nodes: an extra stop on the one lifecycle, or a lifecycle of their own."]]}
+  };
+
+  var panel = document.getElementById("panel");
+  var boxes = document.querySelectorAll(".bx");
+
+  function show(id){
+    var d = D[id];
+    if (!d) return;
+    var html = '<div class="eyebrow">Selected</div><h3>' + d.t + '</h3><p class="what">' + d.w + '</p><ul class="items">';
+    d.i.forEach(function(it){
+      html += '<li data-p="' + it[0] + '"><span class="tag">' + TAGS[it[0]] + '</span><span>' + it[1] + '</span></li>';
+    });
+    html += '</ul>';
+    panel.innerHTML = html;
+    boxes.forEach(function(g){
+      var on = g.getAttribute("data-id") === id;
+      g.classList.toggle("sel", on);
+      g.setAttribute("aria-pressed", String(on));
+    });
+  }
+
+  boxes.forEach(function(g){
+    g.addEventListener("click", function(){ show(g.getAttribute("data-id")); });
+    g.addEventListener("keydown", function(e){
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); show(g.getAttribute("data-id")); }
+    });
+  });
+
+  show("derive");
+})();
+</script>
+
+</body></html>

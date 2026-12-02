@@ -1,0 +1,420 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Derived Status Sandbox</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800;900&family=Big+Shoulders+Text:wght@600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: broadsheet-lite teaching page. Lesson column, then a two-pane sandbox (graph + controls | the files on disk), then the code that runs it. */
+:root{
+  --paper:#ebeae4; --ink:#121211; --mute:#5a5953; --soft:#c2c0b8; --tint:#d8d6ce; --red:#c9301b; --hl:#f4e3a1;
+  --mast:"Big Shoulders Display","Arial Narrow",Impact,sans-serif;
+  --cond:"Big Shoulders Text","Arial Narrow",sans-serif;
+  --serif:"Newsreader",Georgia,serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --paper:#11110f; --ink:#ebe9e2; --mute:#a6a49c; --soft:#3c3b37; --tint:#2b2a27; --red:#ff5b3e; --hl:#4a3f12; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#11110f; --ink:#ebe9e2; --mute:#a6a49c; --soft:#3c3b37; --tint:#2b2a27; --red:#ff5b3e; --hl:#4a3f12; color-scheme:dark}
+body{background:var(--paper);color:var(--ink);font-family:var(--serif);font-size:18px;line-height:1.55;margin:0;padding-block:28px 80px;padding-inline:16px}
+.page{max-width:1280px;margin:0 auto;display:grid;gap:64px}
+.prose{max-width:720px}
+code,.mono{font-family:var(--mono);font-size:.84em}
+.edbar{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 20px;font-family:var(--mono);font-size:12px;letter-spacing:.1em;text-transform:uppercase;padding-block:8px;border-block:1px solid var(--ink)}
+h1{font-family:var(--mast);font-weight:900;font-size:clamp(52px,9vw,120px);line-height:.85;text-transform:uppercase;margin:16px 0 12px}
+h1 span{color:var(--red)}
+.dek{font-style:italic;font-size:21px;margin:0;max-width:56ch;border-top:5px solid var(--ink);padding-top:10px}
+.kicker{font-family:var(--mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--red);margin-bottom:6px}
+h2{font-weight:600;font-size:clamp(28px,3.4vw,40px);line-height:1.08;letter-spacing:-.01em;margin:0 0 12px;text-wrap:balance}
+h3{font-family:var(--cond);font-weight:700;font-size:22px;margin:0 0 6px}
+p{margin:0 0 .8em}
+
+/* lesson */
+.lesson{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;border-top:5px solid var(--ink);padding-top:18px}
+.vs{display:grid;gap:14px}
+.vs figure{margin:0;border:1px solid var(--ink)}
+.vs figcaption{font-family:var(--mono);font-size:12px;text-transform:uppercase;letter-spacing:.08em;padding:6px 10px;border-bottom:1px solid var(--ink);display:flex;justify-content:space-between;gap:10px}
+.vs figcaption .bad{color:var(--red)}
+.vs pre{margin:0;padding:12px 14px;font-family:var(--mono);font-size:13.5px;line-height:1.6;overflow-x:auto;white-space:pre}
+.vs .note{font-size:15px;font-style:italic;color:var(--mute);padding:0 14px 12px}
+
+/* truth table */
+.wrap{overflow-x:auto;border-top:5px solid var(--ink);border-bottom:1px solid var(--ink)}
+table{border-collapse:collapse;width:100%;min-width:640px;font-size:16px}
+th,td{text-align:left;padding:10px 14px 10px 0;border-top:1px solid var(--soft);vertical-align:middle}
+th{border-top:0;font-family:var(--mono);font-weight:500;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+td.m{font-family:var(--mono);font-size:14px}
+
+/* status chips (shape + fill, not just color) */
+.chip{display:inline-block;font-family:var(--cond);font-weight:700;font-size:15px;letter-spacing:.06em;text-transform:uppercase;padding:2px 10px;border:1.5px solid var(--ink);white-space:nowrap}
+.chip.waiting{border-style:dotted;color:var(--mute);border-color:var(--mute)}
+.chip.ready{border-width:2px}
+.chip.inflight{background:repeating-linear-gradient(135deg,transparent 0 5px,var(--tint) 5px 9px)}
+.chip.stalled{background:repeating-linear-gradient(135deg,transparent 0 5px,var(--tint) 5px 9px);border-color:var(--red);color:var(--red);border-width:2.5px}
+.chip.provisional{background:var(--tint)}
+.chip.accepted{background:var(--ink);color:var(--paper)}
+.chip.failed,.chip.rejected{border-color:var(--red);color:var(--red);background:radial-gradient(circle,color-mix(in srgb,var(--red) 35%,transparent) 1.1px,transparent 1.4px) 0 0/6px 6px}
+.chip.abandoned{color:var(--mute);border-color:var(--mute);text-decoration:line-through}
+
+/* sandbox */
+.sandbox{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:28px;border-top:5px solid var(--ink);padding-top:16px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.bar .lbl{font-family:var(--mono);font-size:12px;text-transform:uppercase;letter-spacing:.1em;color:var(--mute);margin-right:4px}
+button{font:500 14px/1 var(--mono);color:var(--ink);background:var(--paper);border:1.5px solid var(--ink);padding:9px 12px;cursor:pointer}
+button:hover:not(:disabled){background:var(--ink);color:var(--paper)}
+button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+button:disabled,button.red:disabled{border-style:dotted;color:var(--mute);border-color:var(--mute);cursor:not-allowed}
+button.red{border-color:var(--red);color:var(--red)}
+button.red:hover:not(:disabled){background:var(--red);color:var(--paper)}
+.clock{font-family:var(--mono);font-size:14px;margin-left:auto}
+.graph{border:1px solid var(--ink);margin-block:14px;overflow-x:auto}
+.graph svg{display:block;width:100%;min-width:560px;height:auto}
+.gn{cursor:pointer}
+.gn rect.b{fill:var(--paper);stroke:var(--ink);stroke-width:1.5}
+.gn text{fill:var(--ink)}
+.gn .id,.gn .st{paint-order:stroke;stroke:var(--paper);stroke-width:4px;stroke-linejoin:round}
+.gn.accepted .id,.gn.accepted .st{stroke:none}
+.gn .id{font-family:var(--mono);font-size:15px;font-weight:500}
+.gn .st{font-family:var(--cond);font-weight:700;font-size:16px;letter-spacing:.08em}
+.gn.waiting rect.b{stroke-dasharray:2 4;stroke:var(--mute)} .gn.waiting text{fill:var(--mute)}
+.gn.ready rect.b{stroke-width:2.5}
+.gn.inflight rect.b{fill:url(#hatch)}
+.gn.stalled rect.b{fill:url(#hatch);stroke:var(--red);stroke-width:3} .gn.stalled .st{fill:var(--red)}
+.gn.provisional rect.b{fill:var(--tint)}
+.gn.accepted rect.b{fill:var(--ink)} .gn.accepted text{fill:var(--paper)}
+.gn.failed rect.b,.gn.rejected rect.b{fill:url(#dots);stroke:var(--red);stroke-width:2.5} .gn.failed .st,.gn.rejected .st{fill:var(--red)}
+.gn.abandoned rect.b{stroke:var(--mute);stroke-dasharray:6 4} .gn.abandoned text{fill:var(--mute)}
+.gn .sel{fill:none;stroke:var(--red);stroke-width:2;stroke-dasharray:4 3;opacity:0}
+.gn.selected .sel{opacity:1}
+.edge{fill:none;stroke:var(--ink);stroke-width:1.5}
+.legend{display:flex;flex-wrap:wrap;gap:8px}
+.panel{border:1px solid var(--ink);padding:16px;display:grid;gap:12px}
+.panel .head{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.panel .name{font-family:var(--mono);font-size:18px;font-weight:500}
+.why{font-size:17px;margin:0;border-left:3px solid var(--red);padding-left:12px}
+.deps{font-family:var(--mono);font-size:13px;color:var(--mute);margin:0}
+.lock{font-size:15px;font-style:italic;color:var(--mute);margin:0}
+.story{background:var(--tint);padding:12px 14px;font-size:16px;margin:0}
+.story:empty{display:none}
+.files{display:grid;gap:16px;align-content:start;min-width:0}
+.file{border:1px solid var(--ink);min-width:0}
+.file .fh{font-family:var(--mono);font-size:12px;text-transform:uppercase;letter-spacing:.08em;padding:6px 10px;border-bottom:1px solid var(--ink);display:flex;justify-content:space-between;gap:8px}
+.file .fh b{font-weight:500}
+.file pre{margin:0;padding:10px 12px;font-family:var(--mono);font-size:12.5px;line-height:1.65;max-height:330px;overflow:auto;white-space:pre}
+.file .empty{color:var(--mute);font-style:italic;font-family:var(--serif);font-size:15px;white-space:normal}
+.line{display:block}
+.line.new{background:var(--hl)}
+.rcpt{border-top:1px dashed var(--soft);padding-top:6px;margin-top:6px}
+.rcpt:first-child{border:0;margin:0;padding:0}
+.rn{color:var(--red)}
+/* code */
+.code{border-top:5px solid var(--ink);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:32px;padding-top:16px}
+.code pre{margin:0;border:1px solid var(--ink);padding:14px;font-family:var(--mono);font-size:13px;line-height:1.6;overflow-x:auto;white-space:pre;min-width:0}
+@media (max-width:900px){.lesson,.sandbox,.code{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:no-preference){.line.new{transition:background 1s}}
+</style>
+
+<div class="page">
+<header>
+  <div class="edbar"><span>GDAD · Learning edition</span><span>Event sourcing for the status reader</span></div>
+  <h1>Status is <span>derived</span></h1>
+  <p class="dek">Nobody writes "done" anywhere. The reader looks at what happened, and works out where every node stands, every single time.</p>
+</header>
+
+<section>
+  <div class="kicker">Lesson 1</div>
+  <h2>Event sourcing, in one minute</h2>
+  <div class="lesson">
+    <div class="prose">
+      <p><b>Event sourcing</b> means you never save the current state. You save a list of things that happened, called <b>events</b>, and you compute the current state by replaying that list from the top.</p>
+      <p>You already use this every day. Git doesn't store "your project right now" as the source of truth. It stores commits. Your working folder is what you get by replaying the commits in order. You never edit an old commit, and to undo one you add a new one (<code>git revert</code>).</p>
+      <p>A bank works the same way. Your balance is the sum of your transactions. If a charge turns out to be fraud, the bank doesn't delete it. It adds a reversal. The history stays true and the balance comes out right.</p>
+      <p>Why bother? A stored value can drift away from the events that were supposed to produce it. Then you need code whose whole job is to argue the two back into agreement. In GDDP that was a 700-line reconciler. If you only store events, there's nothing to disagree with.</p>
+    </div>
+    <div class="vs">
+      <figure>
+        <figcaption><span>GDDP · state stored</span><span class="bad">two sources of truth</span></figcaption>
+<pre># nodes/reader.yaml
+why: compute status from files
+status: in_progress    &lt;- written by hand/code
+
+# queue.sqlite
+reader | state=done    &lt;- disagrees!</pre>
+        <p class="note">Which one is right? Somebody has to reconcile them.</p>
+      </figure>
+      <figure>
+        <figcaption><span>GDAD · events stored</span><span>one source of truth</span></figcaption>
+<pre># journal.log  (append-only)
+t=01 dispatch reader attempt=1
+t=02 marker   reader attempt=1 ms-1
+
+# receipts/reader-1.json
+{ "verdict": "pass", ... }
+
+# status? computed: provisional</pre>
+        <p class="note">There is no status field to go stale. It's an answer, not a record.</p>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="kicker">Lesson 2</div>
+  <h2>The rules the reader follows</h2>
+  <p class="prose">For each node, look at its <b>latest</b> attempt only. Recent always wins, the same way your latest commit is what's checked out.</p>
+  <div class="wrap">
+  <table>
+    <thead><tr><th>What's on disk for this node</th><th>Status</th><th>What you can do next</th></tr></thead>
+    <tbody>
+      <tr><td>No journal line, and a dependency isn't done</td><td><span class="chip waiting">waiting</span></td><td>Nothing yet</td></tr>
+      <tr><td>No journal line, all dependencies done</td><td><span class="chip ready">ready</span></td><td>Dispatch it</td></tr>
+      <tr><td class="m">dispatch line, no receipt, recent marker</td><td><span class="chip inflight">in flight</span></td><td>Wait. The line is the lock, so it can't be dispatched twice.</td></tr>
+      <tr><td class="m">dispatch line, no receipt, no marker for 3+ ticks</td><td><span class="chip stalled">stalled</span></td><td>Look at it, maybe write an <code>abandon</code> line</td></tr>
+      <tr><td class="m">receipt says fail</td><td><span class="chip failed">failed</span></td><td>Read the reason, dispatch attempt 2</td></tr>
+      <tr><td class="m">receipt says pass</td><td><span class="chip provisional">provisional</span></td><td>Dependents unlock. You review and accept or reject.</td></tr>
+      <tr><td class="m">pass + your accept line</td><td><span class="chip accepted">accepted</span></td><td>Done, signed by a human</td></tr>
+      <tr><td class="m">pass + your reject line</td><td><span class="chip rejected">rejected</span></td><td>Like a fraud reversal: the pass is cancelled, dependents re-lock</td></tr>
+      <tr><td class="m">abandon line</td><td><span class="chip abandoned">abandoned</span></td><td>Dispatch a fresh attempt</td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section>
+  <div class="kicker">The sandbox</div>
+  <h2>Append events, watch status change</h2>
+  <p class="prose">Click a node, then use its buttons. Every button only <b>appends</b> a line to the journal or <b>adds</b> a receipt file. Nothing ever edits a status. Or start with a scenario.</p>
+
+  <div class="sandbox">
+    <div>
+      <div class="bar">
+        <span class="lbl">Scenarios</span>
+        <button id="s1">1 · Fail, then retry</button>
+        <button id="s2">2 · Executor goes quiet</button>
+        <button id="s3">3 · Pass, then you reject</button>
+      </div>
+      <p class="story" id="story"></p>
+      <div class="graph">
+        <svg viewBox="0 0 700 300" id="g" role="img" aria-label="Dependency graph of five nodes colored by derived status">
+          <defs>
+            <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" style="fill:var(--paper)"/><rect width="3.5" height="8" style="fill:var(--tint)"/></pattern>
+            <pattern id="dots" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" style="fill:var(--paper)"/><circle cx="3.5" cy="3.5" r="1.1" style="fill:var(--red);opacity:.4"/></pattern>
+            <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:var(--ink)"/></marker>
+          </defs>
+          <g id="edges"></g><g id="nodes"></g>
+        </svg>
+      </div>
+      <div class="bar">
+        <span class="clock mono" id="clock">clock t=00</span>
+        <button id="tick">Advance clock +1</button>
+        <button id="reset" class="red">Delete journal + receipts</button>
+      </div>
+      <div class="panel" id="panel" style="margin-top:14px">
+        <div class="head"><span class="name" id="pname"></span><span id="pchip"></span></div>
+        <p class="deps" id="pdeps"></p>
+        <p class="why" id="pwhy"></p>
+        <div class="bar" id="pacts"></div>
+        <p class="lock" id="plock"></p>
+      </div>
+    </div>
+    <div class="files">
+      <div class="file"><div class="fh"><b>journal.log</b><span>append-only</span></div><pre id="journal"></pre></div>
+      <div class="file"><div class="fh"><b>receipts/</b><span id="rcount">0 files</span></div><pre id="receipts"></pre></div>
+      <div class="file"><div class="fh"><b>nodes/*.yaml</b><span>never changes</span></div><pre id="yaml"></pre></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="kicker">The code</div>
+  <h2>The whole reader is this function</h2>
+  <div class="code">
+    <div class="prose">
+      <p>This is the exact function running the sandbox above. It takes the files in, returns an answer, and writes nothing. Same files in, same answer out, every time. Computer scientists call that a <b>pure function</b>.</p>
+      <p>That's what makes it easy to test: make a folder with a few journal lines and receipts, run the function, and check the answer. That is also why the journal and receipt <i>formats</i> have to be decided first. The function can't be tested until you know what the lines look like.</p>
+      <p>Delete both files and every node goes back to <span class="chip waiting">waiting</span> or <span class="chip ready">ready</span>. The node YAML never changed, so the graph is untouched.</p>
+    </div>
+    <pre id="src"></pre>
+  </div>
+</section>
+</div>
+
+<script>
+const NODES = [
+  {id:'journal-format', deps:[], x:20,  y:40,  why:'define the journal line shape'},
+  {id:'receipt-format', deps:[], x:20,  y:200, why:'define the receipt file shape'},
+  {id:'reader',         deps:['journal-format','receipt-format'], x:260, y:40, why:'compute status from files'},
+  {id:'evaluator-hook', deps:['receipt-format'], x:260, y:200, why:'evaluator writes receipts'},
+  {id:'viewer',         deps:['reader'], x:500, y:40, why:'show every file to a human'},
+];
+const BY = Object.fromEntries(NODES.map(n => [n.id, n]));
+const STALE_AFTER = 3;
+const FAIL_REASONS = {
+  'journal-format':'criterion 2 failed: lines are not parseable by a regex',
+  'receipt-format':'criterion 3 failed: no field links receipt to attempt',
+  'reader':'criterion 1 failed: in-flight node reported as ready',
+  'evaluator-hook':'criterion 2 failed: receipt written before done marker',
+  'viewer':'criterion 3 failed: receipts folder not shown',
+};
+
+/* ---- the reader: files in, status out, writes nothing ---- */
+function deriveStatus(id, journal, receipts, now) {
+  const node = BY[id];
+  const done = d => ['provisional', 'accepted'].includes(deriveStatus(d, journal, receipts, now).status);
+  const unmet = node.deps.filter(d => !done(d));
+  const mine = journal.filter(line => line.node === id);
+  const dispatches = mine.filter(line => line.type === 'dispatch');
+
+  if (dispatches.length === 0) {
+    return unmet.length
+      ? { status: 'waiting', why: `No journal line yet, and it depends on ${unmet.join(', ')}, which isn't done.` }
+      : { status: 'ready', why: 'No journal line yet, and every dependency is done. It can be dispatched.' };
+  }
+
+  const attempt = dispatches.at(-1).attempt;          // recent always wins
+  const ofAttempt = mine.filter(line => line.attempt === attempt);
+  const receipt = receipts[`${id}-${attempt}`];
+
+  if (ofAttempt.some(line => line.type === 'abandon'))
+    return { status: 'abandoned', why: `Attempt ${attempt} has an abandon line. Dispatch a fresh attempt.` };
+
+  if (!receipt) {
+    const lastSeen = Math.max(...ofAttempt.map(line => line.t));
+    const marker = ofAttempt.filter(line => line.type === 'marker').at(-1);
+    const where = marker ? `last marker ${marker.ms}` : 'no markers yet';
+    return now - lastSeen >= STALE_AFTER
+      ? { status: 'stalled', why: `Attempt ${attempt} has a dispatch line but no receipt, and nothing new for ${now - lastSeen} ticks (${where}).` }
+      : { status: 'inflight', why: `Attempt ${attempt} has a dispatch line and no receipt yet (${where}).` };
+  }
+
+  if (receipt.verdict === 'fail')
+    return { status: 'failed', why: `receipts/${id}-${attempt}.json says fail: ${receipt.evidence}` };
+
+  const human = mine.filter(line => ['accept', 'reject'].includes(line.type) && line.receipt === `${id}-${attempt}`).at(-1);
+  if (human?.type === 'reject')
+    return { status: 'rejected', why: `The evaluator passed attempt ${attempt}, but you appended a reject line. The pass no longer counts.` };
+  if (human?.type === 'accept')
+    return { status: 'accepted', why: `The evaluator passed attempt ${attempt}, and you appended an accept line.` };
+  return { status: 'provisional', why: `receipts/${id}-${attempt}.json says pass. Dependents unlock, but no human has signed off yet.` };
+}
+
+/* ---- the files on disk ---- */
+let journal = [], receipts = {}, clock = 0, newest = -1, selected = 'journal-format';
+
+function append(line) { journal.push({ t: ++clock, ...line }); newest = journal.length - 1; }
+const st = id => deriveStatus(id, journal, receipts, clock);
+const attemptsOf = id => journal.filter(l => l.node === id && l.type === 'dispatch').length;
+const cur = id => attemptsOf(id);
+
+const act = {
+  dispatch(id) { const a = attemptsOf(id) + 1; append({ type:'dispatch', node:id, attempt:a, wt:`wt/${id}-${a}` }); },
+  marker(id) {
+    const a = cur(id), seen = journal.filter(l => l.node===id && l.attempt===a && l.type==='marker').map(l=>l.ms);
+    const next = ['ms-1','ms-2','done'].find(m => !seen.includes(m)); if (next) append({ type:'marker', node:id, attempt:a, ms:next });
+  },
+  pass(id) { const a = cur(id); receipts[`${id}-${a}`] = { node:id, attempt:a, verdict:'pass', criteria:'3/3 met', evidence:'all acceptance criteria met', t:++clock }; newest = -1; },
+  fail(id) { const a = cur(id); receipts[`${id}-${a}`] = { node:id, attempt:a, verdict:'fail', criteria:'2/3 met', evidence:FAIL_REASONS[id], t:++clock }; newest = -1; },
+  accept(id) { const a = cur(id); append({ type:'accept', node:id, attempt:a, receipt:`${id}-${a}`, by:'you' }); },
+  reject(id) { const a = cur(id); append({ type:'reject', node:id, attempt:a, receipt:`${id}-${a}`, by:'you' }); },
+  abandon(id) { const a = cur(id); append({ type:'abandon', node:id, attempt:a, by:'you' }); },
+};
+
+function fmt(l) {
+  const t = 't=' + String(l.t).padStart(2,'0');
+  const pad = s => s.padEnd(8);
+  switch (l.type) {
+    case 'dispatch': return `${t} ${pad('dispatch')} ${l.node} attempt=${l.attempt} worktree=${l.wt}`;
+    case 'marker':   return `${t} ${pad('marker')} ${l.node} attempt=${l.attempt} ${l.ms}`;
+    case 'accept':   return `${t} ${pad('accept')} ${l.node} receipt=${l.receipt} by=${l.by}`;
+    case 'reject':   return `${t} ${pad('reject')} ${l.node} receipt=${l.receipt} by=${l.by}`;
+    case 'abandon':  return `${t} ${pad('abandon')} ${l.node} attempt=${l.attempt} by=${l.by}`;
+  }
+}
+const esc = s => s.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const LABEL = { waiting:'WAITING', ready:'READY', inflight:'IN FLIGHT', stalled:'STALLED', failed:'FAILED', provisional:'PROVISIONAL', accepted:'ACCEPTED', rejected:'REJECTED', abandoned:'ABANDONED' };
+
+function render() {
+  document.getElementById('clock').textContent = 'clock t=' + String(clock).padStart(2,'0');
+  // graph
+  const W = 180, H = 76, edges = [];
+  NODES.forEach(n => n.deps.forEach(d => {
+    const a = BY[d], x1 = a.x + W, y1 = a.y + H/2, x2 = n.x - 2, y2 = n.y + H/2;
+    edges.push(`<path class="edge" d="M${x1} ${y1} C${x1+30} ${y1} ${x2-30} ${y2} ${x2} ${y2}" marker-end="url(#ar)"/>`);
+  }));
+  document.getElementById('edges').innerHTML = edges.join('');
+  document.getElementById('nodes').innerHTML = NODES.map(n => {
+    const s = st(n.id).status;
+    return `<g class="gn ${s} ${n.id===selected?'selected':''}" data-id="${n.id}" tabindex="0" role="button" aria-label="${n.id}, ${LABEL[s]}">
+      <rect class="sel" x="${n.x-6}" y="${n.y-6}" width="${W+12}" height="${H+12}"/>
+      <rect class="b" x="${n.x}" y="${n.y}" width="${W}" height="${H}"/>
+      <text class="id" x="${n.x+14}" y="${n.y+30}">${n.id}</text>
+      <text class="st" x="${n.x+14}" y="${n.y+56}">${LABEL[s]}${attemptsOf(n.id)>1?' · attempt '+attemptsOf(n.id):''}</text></g>`;
+  }).join('');
+  document.querySelectorAll('.gn').forEach(g => {
+    const pick = () => { selected = g.dataset.id; render(); };
+    g.addEventListener('click', pick);
+    g.addEventListener('keydown', e => { if (e.key==='Enter'||e.key===' ') { e.preventDefault(); pick(); } });
+  });
+  // panel
+  const n = BY[selected], d = st(selected);
+  document.getElementById('pname').textContent = selected;
+  document.getElementById('pchip').innerHTML = `<span class="chip ${d.status}">${LABEL[d.status]}</span>`;
+  document.getElementById('pdeps').textContent = n.deps.length ? 'depends_on: ' + n.deps.join(', ') : 'depends_on: nothing';
+  document.getElementById('pwhy').textContent = d.why;
+  const can = {
+    dispatch: ['ready','failed','rejected','abandoned'].includes(d.status),
+    marker: ['inflight','stalled'].includes(d.status),
+    verdict: ['inflight','stalled'].includes(d.status),
+    human: d.status === 'provisional',
+  };
+  const btn = (k, label, ok, cls='') => `<button data-act="${k}" ${ok?'':'disabled'} class="${cls}">${label}</button>`;
+  document.getElementById('pacts').innerHTML =
+    btn('dispatch','Dispatch',can.dispatch) + btn('marker','Executor: touch marker',can.marker) +
+    btn('pass','Evaluator: pass',can.verdict) + btn('fail','Evaluator: fail',can.verdict,'red') +
+    btn('accept','You: accept',can.human) + btn('reject','You: reject',can.human,'red') +
+    btn('abandon','You: abandon',can.marker,'red');
+  document.querySelectorAll('#pacts button').forEach(b => b.addEventListener('click', () => {
+    act[b.dataset.act](selected); document.getElementById('story').textContent=''; render();
+  }));
+  const lockMsg = {
+    waiting:'Dispatch is off because a dependency isn\'t done yet.',
+    inflight:'Dispatch is off because a journal line for this attempt already exists with no receipt. The line is the lock.',
+    stalled:'Still locked by its journal line. A human abandon line is what frees it.',
+    provisional:'Dispatch is off because the latest attempt passed. Reject it if you disagree.',
+    accepted:'Done and signed off. Nothing left to do.',
+  };
+  document.getElementById('plock').textContent = lockMsg[d.status] || '';
+  // files
+  document.getElementById('journal').innerHTML = journal.length
+    ? journal.map((l,i) => `<span class="line ${i===newest?'new':''}">${esc(fmt(l))}</span>`).join('')
+    : '<span class="empty">Empty. Nothing has been dispatched, so nothing is in flight or done.</span>';
+  const rs = Object.entries(receipts);
+  document.getElementById('rcount').textContent = rs.length + (rs.length===1?' file':' files');
+  document.getElementById('receipts').innerHTML = rs.length
+    ? rs.map(([k,r]) => `<div class="rcpt"><span class="rn">${k}.json</span>\n${esc(JSON.stringify({node:r.node,attempt:r.attempt,verdict:r.verdict,criteria:r.criteria,evidence:r.evidence},null,1))}</div>`).join('')
+    : '<span class="empty">No receipts. The evaluator hasn\'t judged anything yet.</span>';
+  document.getElementById('yaml').textContent = NODES.map(n => `${n.id}.yaml\n  why: ${n.why}\n  depends_on: [${n.deps.join(', ')}]`).join('\n');
+}
+
+function reset() { journal = []; receipts = {}; clock = 0; newest = -1; }
+function scenario(steps, story, sel) {
+  reset(); steps.forEach(([a,id]) => a==='tick' ? clock++ : act[a](id)); selected = sel;
+  document.getElementById('story').textContent = story; render();
+}
+document.getElementById('s1').onclick = () => scenario(
+  [['dispatch','journal-format'],['marker','journal-format'],['fail','journal-format'],['dispatch','journal-format'],['marker','journal-format'],['marker','journal-format'],['marker','journal-format'],['pass','journal-format']],
+  'Attempt 1 failed and its receipt is still on disk. Attempt 2 passed. The reader only looks at the latest attempt, so the node is provisional. The old failure isn\'t erased, it just isn\'t current. Same as git: old commits stay, the newest one is checked out.',
+  'journal-format');
+document.getElementById('s2').onclick = () => scenario(
+  [['dispatch','journal-format'],['pass','journal-format'],['dispatch','receipt-format'],['pass','receipt-format'],['dispatch','reader'],['marker','reader'],['tick'],['tick'],['tick']],
+  'The reader was dispatched and touched ms-1, then went silent for 3 ticks. Nothing is killed automatically. The reader just computes "stalled" from the gap since the last marker, and the viewer would show it while it\'s happening. You decide: wait, or append an abandon line.',
+  'reader');
+document.getElementById('s3').onclick = () => scenario(
+  [['dispatch','journal-format'],['pass','journal-format'],['accept','journal-format'],['dispatch','receipt-format'],['pass','receipt-format'],['dispatch','reader'],['marker','reader'],['pass','reader'],['reject','reader']],
+  'The evaluator passed the reader, so viewer briefly became ready. Then you read the receipt, disagreed, and appended a reject line. Like a bank reversing a fraudulent charge, the pass is still in the history but no longer counts. Viewer goes back to waiting on its own, because nobody stored "ready" anywhere.',
+  'reader');
+document.getElementById('tick').onclick = () => { clock++; newest = -1; render(); };
+document.getElementById('reset').onclick = () => { reset(); document.getElementById('story').textContent = 'Both files are gone. Every node is back to waiting or ready, and the node YAML didn\'t change at all.'; render(); };
+document.getElementById('src').textContent = deriveStatus.toString();
+render();
+</script>
+
+</body></html>

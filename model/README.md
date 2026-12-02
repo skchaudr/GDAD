@@ -3,9 +3,13 @@ title: "GDAD review model"
 date: 2026-10-24
 tags: []
 ---
+# TODO: State Machines in Codebases 
 
 None of this is authoritative and treat ALL of it as unapproved untold explicitly told otherwise. This is exactly how agents began to change what by ostensibly focusing on the just the "how" - Sab 10.24.26 
 
+"Tobi meant most codebases hide state machines inside scattered flags, booleans and conditionals. Ask an AI to surface every one, list the real states and legal transitions, then generate a TLA+ model of them. The model checker then finds the impossible-but-reachable combinations and race conditions that become production bugs. He says it surfaces a huge number of them in any real codebase."
+
+Asking Ai to identify implicit state machines in a codebase, map the states and transitions, and build a TLA model to bug-find. 
 
 # GDAD review model
 

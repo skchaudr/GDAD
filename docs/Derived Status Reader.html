@@ -1,0 +1,472 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Derived Status Reader</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@500;700&family=Source+Sans+3:ital,wght@0,400;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: three pages, one visible at a time, paged with prev/next. Each page is prose on the left, a visual on the right.
+   Shared state (journal, receipts) lives across pages; nothing on the page is stored as status. */
+:root{
+  --bg:#f3f4f1; --panel:#ffffff; --fg:#1b1f1e; --mute:#5f6664; --line:#c9cec9; --line-soft:#e2e6e2;
+  --accent:#b8600e; --accent-ink:#ffffff;
+  --inflight:#2663b8; --pass:#1f7a4d; --fail:#b23434; --accepted:#1b1f1e;
+  --display:"Archivo Narrow","Arial Narrow",sans-serif;
+  --body:"Source Sans 3","Segoe UI",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#15181a; --panel:#1d2124; --fg:#e6e9e6; --mute:#9aa29f; --line:#3a4044; --line-soft:#2a2f33;
+  --accent:#e8903a; --accent-ink:#15181a; --inflight:#6ea2ea; --pass:#5cc08c; --fail:#e5706a; --accepted:#e6e9e6; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#15181a; --panel:#1d2124; --fg:#e6e9e6; --mute:#9aa29f; --line:#3a4044; --line-soft:#2a2f33;
+  --accent:#e8903a; --accent-ink:#15181a; --inflight:#6ea2ea; --pass:#5cc08c; --fail:#e5706a; --accepted:#e6e9e6; color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:17px;line-height:1.5;margin:0;padding-block:24px 64px;padding-inline:16px}
+.wrap{max-width:1280px;margin:0 auto;display:grid;gap:22px}
+h1{font-family:var(--display);font-weight:700;font-size:clamp(28px,4vw,40px);line-height:1;margin:0;letter-spacing:-.01em}
+h2{font-family:var(--display);font-weight:700;font-size:clamp(24px,3vw,32px);line-height:1.05;margin:0 0 10px;text-wrap:balance}
+h3{font-family:var(--display);font-weight:700;font-size:14px;letter-spacing:.12em;text-transform:uppercase;margin:0;color:var(--mute)}
+h3 b{color:var(--fg)}
+p{margin:0 0 .9em;max-width:62ch}
+p:last-child{margin-bottom:0}
+code,.mono{font-family:var(--mono);font-size:.86em}
+strong{font-weight:600}
+
+/* pager */
+.pager{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding-bottom:12px}
+.tabs{display:flex;flex-wrap:wrap;gap:4px}
+.tabs button{font-family:var(--display);font-size:15px;letter-spacing:.06em;text-transform:uppercase;padding:7px 12px;border:1.5px solid var(--line);background:transparent;color:var(--mute);cursor:pointer}
+.tabs button[aria-current="page"]{border-color:var(--fg);color:var(--fg);background:var(--panel)}
+.tabs button:focus-visible,.nav button:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.nav{display:flex;gap:6px}
+.nav button{font-family:var(--mono);font-size:12.5px;padding:6px 12px;border:1.5px solid var(--fg);background:transparent;color:var(--fg);cursor:pointer}
+.nav button:disabled{opacity:.35;cursor:default}
+.page[hidden]{display:none}
+.page{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:28px;align-items:start}
+@media (max-width:960px){.page{grid-template-columns:1fr}}
+.prose{min-width:0}
+.visual{min-width:0;display:grid;gap:14px}
+.panel{background:var(--panel);border:1px solid var(--line);min-width:0}
+.panel header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:9px 14px;border-bottom:1px solid var(--line)}
+.panel header small{font-family:var(--mono);font-size:12px;color:var(--mute)}
+.panel .inner{padding:12px 14px}
+
+/* page 1 */
+.files{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:1180px){.files{grid-template-columns:1fr}}
+.nodes{display:grid;gap:8px}
+.node{border:1px solid var(--line-soft);padding:7px 9px;font-family:var(--mono);font-size:12px;line-height:1.5;white-space:pre-wrap;word-break:break-word}
+.node .k{color:var(--mute)}
+.log{font-family:var(--mono);font-size:12.5px;line-height:1.6;margin:0;white-space:pre-wrap;word-break:break-word;min-height:90px}
+.log .new{background:color-mix(in srgb,var(--accent) 18%,transparent)}
+.empty{color:var(--mute);font-style:italic;font-family:var(--body);font-size:15px}
+.dg{overflow-x:auto}
+.dg svg{display:block;width:100%;min-width:560px;height:auto}
+.dg text{font-family:var(--mono);font-size:12.5px;fill:var(--fg)}
+.dg .t{font-family:var(--display);font-weight:700;font-size:17px}
+.dg .s{font-size:11.5px;fill:var(--mute)}
+.dg .lab{font-size:11.5px;fill:var(--mute);letter-spacing:.04em;paint-order:stroke;stroke:var(--panel);stroke-width:6px;stroke-linejoin:round}
+.dg .box{fill:var(--panel);stroke:var(--fg);stroke-width:1.5}
+.dg .file{fill:var(--panel);stroke:var(--fg);stroke-width:1.5}
+.dg .actor{fill:none;stroke:var(--mute);stroke-width:1.5;stroke-dasharray:4 4}
+.dg .edge{fill:none;stroke:var(--fg);stroke-width:1.5}
+.dg .edge.read{stroke:var(--accent);stroke-width:2.2}
+.dg .never{fill:var(--fail);font-weight:600}
+
+/* page 2 */
+.graph svg{display:block;width:100%;min-width:600px;height:auto}
+.graph text{font-family:var(--mono);font-size:13px;fill:var(--fg)}
+.graph .t{font-family:var(--display);font-weight:700;font-size:17px}
+.graph .s{font-size:11.5px;fill:var(--mute);letter-spacing:.04em}
+.graph .box{fill:var(--panel);stroke:var(--line);stroke-width:1.5}
+.graph .edge{fill:none;stroke:var(--line);stroke-width:1.5}
+.graph .edge.live{stroke:var(--fg)}
+.graph .n.frontier .box{stroke:var(--accent);stroke-width:3}
+.graph .n.inflight .box{stroke:var(--inflight);stroke-width:2.5;stroke-dasharray:6 4}
+.graph .n.passed .box{stroke:var(--pass);stroke-width:2.5}
+.graph .n.failed .box{stroke:var(--fail);stroke-width:2.5}
+.graph .n.accepted .box{fill:var(--accepted);stroke:var(--accepted)}
+.graph .n.accepted text{fill:var(--bg)}
+.graph .n.accepted .s{fill:var(--bg);opacity:.75}
+.graph .n.rejected .box{stroke:var(--fail);stroke-dasharray:3 4}
+.graph .n.blocked .box{stroke:var(--line);stroke-dasharray:2 4}
+.graph .star{fill:var(--accent)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:7px 8px 7px 0;border-top:1px solid var(--line-soft);vertical-align:middle}
+th{border-top:0;font-family:var(--mono);font-weight:400;font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+td.id{font-family:var(--mono);font-size:14px;white-space:nowrap}
+.pill{display:inline-block;font-family:var(--mono);font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;padding:2px 8px;border:1.5px solid currentColor;white-space:nowrap}
+.pill.not-started{color:var(--mute)}
+.pill.frontier{color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.pill.blocked{color:var(--mute);border-style:dashed}
+.pill.inflight{color:var(--inflight)}
+.pill.passed{color:var(--pass)}
+.pill.failed{color:var(--fail)}
+.pill.accepted{color:var(--bg);background:var(--accepted);border-color:var(--accepted)}
+.pill.rejected{color:var(--fail);border-style:dashed}
+.acts{display:flex;flex-wrap:wrap;gap:4px}
+button.act{font-family:var(--mono);font-size:12px;padding:4px 9px;border:1.5px solid var(--fg);background:transparent;color:var(--fg);cursor:pointer;line-height:1.3}
+button.act:hover{background:var(--fg);color:var(--bg)}
+button.act.pass{border-color:var(--pass);color:var(--pass)} button.act.pass:hover{background:var(--pass);color:#fff}
+button.act.fail{border-color:var(--fail);color:var(--fail)} button.act.fail:hover{background:var(--fail);color:#fff}
+button.act.disp{border-color:var(--accent);color:var(--accent)} button.act.disp:hover{background:var(--accent);color:var(--accent-ink)}
+button.act.ghost{border-color:var(--line);color:var(--mute)}
+.why{font-size:13px;color:var(--mute);font-style:italic}
+.legend{display:flex;flex-wrap:wrap;gap:6px 10px;margin-top:8px}
+pre.code{margin:0;font-family:var(--mono);font-size:12.5px;line-height:1.55;white-space:pre;overflow-x:auto}
+pre.code .c{color:var(--mute)}
+pre.code .hl{background:color-mix(in srgb,var(--accent) 18%,transparent)}
+.rulelist{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.rulelist li{display:grid;grid-template-columns:28px 1fr;gap:10px}
+.rulelist b{font-family:var(--mono);font-weight:600;font-size:13px;color:var(--accent);padding-top:3px}
+
+/* page 3 */
+.findings{margin:10px 0 0;padding:0;list-style:none;font-family:var(--mono);font-size:12.5px}
+.findings li{padding:3px 0;color:var(--fail)}
+.findings li::before{content:"! "}
+.findings .ok{color:var(--pass)} .findings .ok::before{content:"✓ "}
+.diff{display:grid;gap:0;font-size:15px}
+.diff div{display:grid;grid-template-columns:110px 1fr;gap:10px;padding:8px 0;border-top:1px solid var(--line-soft)}
+.diff div:first-child{border-top:0}
+.diff b{font-family:var(--mono);font-weight:600;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);padding-top:3px}
+.diff .bad{color:var(--fail)}
+.ba{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:640px){.ba{grid-template-columns:1fr}}
+.ba .panel header small.bad{color:var(--fail)}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.toolbar .note{font-size:13px;color:var(--mute)}
+@media (prefers-reduced-motion:no-preference){.log .new{transition:background 1.2s}}
+</style>
+
+<div class="wrap">
+<div class="pager">
+  <h1>Derived Status Reader</h1>
+  <div class="tabs" role="tablist">
+    <button type="button" data-go="files" role="tab">1 · The files</button>
+    <button type="button" data-go="reader" role="tab">2 · The reader</button>
+    <button type="button" data-go="changes" role="tab">3 · What changed</button>
+  </div>
+  <div class="nav"><button type="button" id="prev">← prev</button><button type="button" id="next">next →</button></div>
+</div>
+
+<!-- ============ PAGE 1 ============ -->
+<section class="page" id="pg-files">
+  <div class="prose">
+    <h2>Status is not written anywhere. It is read off two logs.</h2>
+    <p>Three kinds of file sit on disk. A <strong>node file</strong> says what the work is and why. A human writes it, and nothing else ever touches it. It has no status line.</p>
+    <p>The <strong>journal</strong> is one append-only text file. When a node is dispatched, a line goes in: which node, which attempt, which worktree. The executor appends marker lines as it passes milestones. A human appends an accept or reject line when they've looked. Nothing in the journal is ever edited or removed.</p>
+    <p>A <strong>receipt</strong> is one file per verdict, written by the evaluator. Which node, which attempt, pass or fail per acceptance criterion, with evidence.</p>
+    <p>That's the whole model. Nobody writes the word "complete". If you deleted the journal and the receipts folder, every node would read as untouched and the node files would be unchanged. The git analogy holds exactly: commits are the record, the working tree is computed from them, and you undo by adding a commit, never by editing one.</p>
+    <p>The diagram shows who writes which file. The orange arrows are the reader, which only ever reads. The three panels below it are the actual contents in this example, and they'll change as you press buttons on page 2.</p>
+  </div>
+  <div class="visual">
+    <div class="panel dg">
+      <header><h3>who writes what</h3><small>solid = writes · orange = reads</small></header>
+      <div class="inner"><svg viewBox="0 0 760 330" role="img" aria-label="Four actors write three files: human writes node files and accept lines, dispatch and the executor append to the journal, the evaluator writes receipts. The reader reads all three and writes nothing.">
+        <defs><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+        <!-- actors (left) -->
+        <g style="color:var(--mute)">
+          <rect class="actor" x="20" y="20" width="130" height="46" rx="23"/><text class="t" x="85" y="49" text-anchor="middle">human</text>
+          <rect class="actor" x="20" y="94" width="130" height="46" rx="23"/><text class="t" x="85" y="123" text-anchor="middle">dispatch</text>
+          <rect class="actor" x="20" y="168" width="130" height="46" rx="23"/><text class="t" x="85" y="197" text-anchor="middle">executor</text>
+          <rect class="actor" x="20" y="242" width="130" height="46" rx="23"/><text class="t" x="85" y="271" text-anchor="middle">evaluator</text>
+        </g>
+        <!-- files (middle) -->
+        <g>
+          <path class="file" d="M330 20 h150 l20 20 v60 h-170 z"/><text class="t" x="345" y="52">nodes/*.yaml</text><text class="s" x="345" y="76">why · depends_on · acceptance</text>
+          <path class="file" d="M330 130 h150 l20 20 v60 h-170 z"/><text class="t" x="345" y="162">journal</text><text class="s" x="345" y="186">dispatch · marker · accept/reject</text>
+          <path class="file" d="M330 240 h150 l20 20 v60 h-170 z"/><text class="t" x="345" y="272">receipts/*.json</text><text class="s" x="345" y="296">pass/fail per criterion</text>
+        </g>
+        <!-- writes -->
+        <g style="color:var(--fg)">
+          <path class="edge" d="M150 43 L328 50" marker-end="url(#a1)"/><text class="lab" x="235" y="38">writes</text>
+          <path class="edge" d="M150 50 C 230 60, 250 150, 328 165" marker-end="url(#a1)"/><text class="lab" x="212" y="108">appends accept / reject</text>
+          <path class="edge" d="M150 117 L328 155" marker-end="url(#a1)"/><text class="lab" x="250" y="129">appends dispatch</text>
+          <path class="edge" d="M150 191 L328 175" marker-end="url(#a1)"/><text class="lab" x="250" y="196">appends marker</text>
+          <path class="edge" d="M150 265 L328 280" marker-end="url(#a1)"/><text class="lab" x="240" y="266">writes</text>
+        </g>
+        <!-- reader (right) -->
+        <rect class="box" x="600" y="130" width="140" height="80"/><text class="t" x="670" y="163" text-anchor="middle">reader</text><text class="s" x="670" y="186" text-anchor="middle">writes nothing</text>
+        <g style="color:var(--accent)">
+          <path class="edge read" d="M598 150 C 560 150, 540 70, 502 60" marker-end="url(#a1)"/>
+          <path class="edge read" d="M598 170 L 502 170" marker-end="url(#a1)"/>
+          <path class="edge read" d="M598 190 C 560 190, 540 270, 502 280" marker-end="url(#a1)"/>
+        </g>
+        <text class="never" x="670" y="236" text-anchor="middle">no arrow goes back</text>
+        <text class="s" x="670" y="254" text-anchor="middle">from the reader to a file</text>
+      </svg></div>
+    </div>
+    <div class="files">
+      <div class="panel"><header><h3>nodes/</h3><small>human</small></header><div class="inner nodes" id="nodes"></div></div>
+      <div class="panel"><header><h3>journal</h3><small>append-only</small></header><div class="inner"><pre class="log" id="journal"></pre></div></div>
+      <div class="panel"><header><h3>receipts/</h3><small>evaluator</small></header><div class="inner"><pre class="log" id="receipts"></pre></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PAGE 2 ============ -->
+<section class="page" id="pg-reader" hidden>
+  <div class="prose">
+    <h2>The reader replays the logs and prints what falls out.</h2>
+    <p>For each node it asks five questions in order, and stops at the first one that answers.</p>
+    <ol class="rulelist">
+      <li><b>1</b><span>Is there a dispatch line for this node in the journal? No means <strong>not started</strong>.</span></li>
+      <li><b>2</b><span>Is there a receipt for that attempt? No means <strong>in flight</strong>. That same journal line is what blocks a second dispatch, so there's no separate lock.</span></li>
+      <li><b>3</b><span>Has a human written accept or reject against that receipt? Then <strong>accepted</strong> or <strong>rejected</strong>. This line is my fill; the broadsheet draws the arrow but doesn't name the file.</span></li>
+      <li><b>4</b><span>Does the receipt say pass? Then <strong>passed, provisional</strong>. Otherwise <strong>failed</strong>, with the reason sitting in the receipt.</span></li>
+      <li><b>5</b><span><strong>Frontier</strong> is any node that could be dispatched now: not started, failed, or rejected, with every dependency passed or accepted. Those get the star.</span></li>
+    </ol>
+    <p style="margin-top:14px">Press the buttons. Each one appends a line to a log on page 1 and the reader recomputes. Try: dispatch C, evaluate it to pass, and watch D unblock. Then reject something and watch it return to the frontier.</p>
+    <div class="panel" style="margin-top:14px"><header><h3>the rules as code</h3><small>lines that fired on your last click</small></header><div class="inner"><pre class="code" id="code"></pre></div></div>
+  </div>
+  <div class="visual">
+    <div class="panel graph" style="overflow-x:auto">
+      <header><h3>graph</h3><small>edges are depends_on · ★ frontier</small></header>
+      <div class="inner"><svg id="svg" viewBox="0 0 940 330" role="img" aria-label="Dependency graph of six example nodes, each drawn with its derived status; frontier nodes are starred."></svg>
+      <div class="legend" id="legend"></div></div>
+    </div>
+    <div class="panel">
+      <header><h3>status</h3><small>recomputed on every click</small></header>
+      <div class="inner"><div style="overflow-x:auto"><table id="table"><thead><tr><th>node</th><th>derived</th><th>from</th><th>append a line</th></tr></thead><tbody></tbody></table></div>
+      <div class="toolbar" style="margin-top:10px"><button class="act ghost" id="btn-reset" type="button">reset both logs</button></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PAGE 3 ============ -->
+<section class="page" id="pg-changes" hidden>
+  <div class="prose">
+    <h2>What this changes from the reader I committed.</h2>
+    <p>The reader at <code>36df103</code> reads a <code>status:</code> field out of each node file and builds the frontier from it. That's the GDDP mechanism. It's what the 700-line reconciler existed to defend, because a status written by hand in one file can disagree with the queue in another.</p>
+    <p>With status derived, four things go away and two findings remain. The before and after boxes show the shape; the list below is line by line.</p>
+    <p>The remaining findings are graph defects a human authored: a dependency that points at nothing, or a cycle. The reader prints them and keeps printing the rest of the graph. Press the button to see both appear.</p>
+    <div class="toolbar" style="margin-top:12px"><button class="act ghost" id="btn-break" type="button">Break the graph</button><span class="note" id="break-note"></span></div>
+    <ul class="findings" id="findings"></ul>
+  </div>
+  <div class="visual">
+    <div class="ba">
+      <div class="panel"><header><h3>before</h3><small class="bad">36df103</small></header><div class="inner dg"><svg viewBox="0 0 320 170" role="img" aria-label="Before: node YAML holds a status field; a reconciler keeps it in agreement with a queue; the reader reads status from YAML.">
+        <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+        <path class="file" d="M20 20 h110 l16 16 v54 h-126 z"/><text class="t" x="32" y="48">node.yaml</text><text class="s" x="32" y="70" style="fill:var(--fail)">status: complete</text>
+        <rect class="box" x="190" y="20" width="110" height="70"/><text class="t" x="245" y="50" text-anchor="middle">queue</text><text class="s" x="245" y="72" text-anchor="middle">status again</text>
+        <g style="color:var(--fail)"><path class="edge" style="stroke:var(--fail)" d="M146 40 L188 40" marker-end="url(#a2)"/><path class="edge" style="stroke:var(--fail)" d="M188 70 L146 70" marker-end="url(#a2)"/></g>
+        <text class="lab" x="167" y="59" text-anchor="middle" style="fill:var(--fail)">reconcile</text>
+        <rect class="box" x="20" y="120" width="126" height="36"/><text class="t" x="83" y="144" text-anchor="middle">reader</text>
+        <g style="color:var(--accent)"><path class="edge read" d="M83 118 L83 92" marker-end="url(#a2)"/></g>
+        <text class="s" x="160" y="144">reads the field</text>
+      </svg></div></div>
+      <div class="panel"><header><h3>after</h3><small>derived</small></header><div class="inner dg"><svg viewBox="0 0 320 170" role="img" aria-label="After: node YAML has no status; journal and receipts are appended; the reader derives status from all three and writes nothing.">
+        <defs><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+        <path class="file" d="M20 20 h80 l14 14 v46 h-94 z"/><text class="t" x="30" y="46">node</text><text class="s" x="30" y="66">no status</text>
+        <path class="file" d="M124 20 h80 l14 14 v46 h-94 z"/><text class="t" x="134" y="46">journal</text><text class="s" x="134" y="66">append</text>
+        <path class="file" d="M228 20 h72 l14 14 v46 h-86 z"/><text class="t" x="238" y="46">receipts</text><text class="s" x="238" y="66">write</text>
+        <rect class="box" x="97" y="120" width="126" height="36"/><text class="t" x="160" y="144" text-anchor="middle">reader</text>
+        <g style="color:var(--accent)">
+          <path class="edge read" d="M120 118 C 110 100, 80 95, 67 82" marker-end="url(#a3)"/>
+          <path class="edge read" d="M160 118 L160 82" marker-end="url(#a3)"/>
+          <path class="edge read" d="M200 118 C 210 100, 240 95, 262 82" marker-end="url(#a3)"/>
+        </g>
+        <text class="s" x="230" y="144">derives, writes nothing</text>
+      </svg></div></div>
+    </div>
+    <div class="panel"><header><h3>line by line</h3><small>reader/gdad.py</small></header><div class="inner diff">
+      <div><b>status</b><span><span class="bad">Was read from a <code>status:</code> field in the node YAML.</span> Now computed from journal + receipts. The field is gone, so it can't go stale or contradict the graph.</span></div>
+      <div><b>frontier</b><span><span class="bad">Was: status not "complete" and every dependency "complete".</span> Now: no passing receipt, not in flight, every dependency has a passing receipt.</span></div>
+      <div><b>in flight</b><span><span class="bad">Didn't exist.</span> A dispatch line with no receipt yet. The same line stops a second dispatch of that node.</span></div>
+      <div><b>unlocks</b><span><span class="bad">Was checked for reciprocity with depends_on. 28 of 29 aa-cli findings were this.</span> Dropped. It's the inverse of depends_on, so the reader computes it instead of asking a human to author the edge twice.</span></div>
+      <div><b>complete atop planned</b><span><span class="bad">Was a finding.</span> Can't happen now. Nothing is complete except by a receipt, and a receipt only exists for work dispatched after its dependencies passed.</span></div>
+      <div><b>findings left</b><span>Missing dependency targets and cycles. Printed, never fixed, and the rest of the graph still prints.</span></div>
+      <div><b>accept / reject</b><span>My fill, not in the broadsheet: a human-written journal line naming the receipt it answers. Derived like everything else.</span></div>
+      <div><b>size</b><span>About 40 lines of logic once the journal and receipt formats exist. It can't be finished before they do, which is why it was the wrong first file.</span></div>
+    </div></div>
+  </div>
+</section>
+</div>
+
+<script>
+(function(){
+  // ---------- pages ----------
+  const ORDER=["files","reader","changes"];
+  let cur=0;
+  function show(i){
+    cur=Math.max(0,Math.min(ORDER.length-1,i));
+    ORDER.forEach((k,j)=>{ document.getElementById("pg-"+k).hidden = j!==cur; });
+    document.querySelectorAll(".tabs button").forEach((b,j)=>{ if(j===cur) b.setAttribute("aria-current","page"); else b.removeAttribute("aria-current"); });
+    document.getElementById("prev").disabled = cur===0;
+    document.getElementById("next").disabled = cur===ORDER.length-1;
+    try{ history.replaceState(null,"","#"+ORDER[cur]); }catch(e){}
+    window.scrollTo({top:0});
+  }
+  document.querySelectorAll(".tabs button").forEach(b=>b.addEventListener("click",()=>show(ORDER.indexOf(b.dataset.go))));
+  document.getElementById("prev").addEventListener("click",()=>show(cur-1));
+  document.getElementById("next").addEventListener("click",()=>show(cur+1));
+
+  // ---------- the node folder (static; a human wrote these) ----------
+  const NODES_BASE = [
+    {id:"A", title:"spec",    depends_on:[],        why:"Everything downstream needs one agreed shape.",      acceptance:["spec doc exists","two examples validate"]},
+    {id:"B", title:"parser",  depends_on:["A"],     why:"Turn the spec into structures the rest can use.",    acceptance:["parses both examples","rejects a bad input"]},
+    {id:"C", title:"store",   depends_on:["A"],     why:"Somewhere durable to put parsed records.",            acceptance:["write then read round-trips"]},
+    {id:"D", title:"api",     depends_on:["B","C"], why:"One entry point over parser and store.",             acceptance:["GET returns stored record","POST stores a parsed one"]},
+    {id:"E", title:"ui",      depends_on:["D"],     why:"A human has to be able to see it.",                   acceptance:["lists records","shows one record"]},
+    {id:"F", title:"release", depends_on:["C","E"], why:"Ship it once the store and UI both hold.",           acceptance:["tagged build","install from clean machine"]},
+  ];
+  const POS = {A:[30,130],B:[230,40],C:[230,220],D:[430,130],E:[630,130],F:[830,130]};
+  const W=140,H=70;
+
+  // ---------- the two logs (append-only; nothing is ever edited) ----------
+  const START = {
+    journal:[
+      {t:"09:02", kind:"dispatch", node:"A", attempt:1, worktree:"wt/A-1"},
+      {t:"09:40", kind:"marker",   node:"A", attempt:1, marker:"done"},
+      {t:"10:15", kind:"accept",   node:"A", receipt:"A-1", by:"sab"},
+      {t:"10:20", kind:"dispatch", node:"B", attempt:1, worktree:"wt/B-1"},
+      {t:"10:51", kind:"marker",   node:"B", attempt:1, marker:"ms-1"},
+    ],
+    receipts:[
+      {id:"A-1", node:"A", attempt:1, verdict:"pass", criteria:[["spec doc exists","judged_pass"],["two examples validate","judged_pass"]]},
+    ]
+  };
+  let journal, receipts, broken=false, clock, lastRule=new Set(), newest={j:-1,r:-1};
+  function reset(){ journal=START.journal.map(x=>({...x})); receipts=START.receipts.map(x=>({...x})); clock=11*60; lastRule=new Set(); newest={j:-1,r:-1}; }
+  reset();
+
+  function nodes(){
+    const n = NODES_BASE.map(x=>({...x, depends_on:[...x.depends_on]}));
+    if(broken){ n[5].depends_on.push("Z"); n[0].depends_on.push("D"); } // dangling target + cycle A->D->B->A
+    return n;
+  }
+  function tick(){ clock+=7; const h=Math.floor(clock/60), m=clock%60; return `${String(h).padStart(2,"0")}:${String(m).padStart(2,"0")}`; }
+
+  // ---------- the reader ----------
+  function derive(ns){
+    const byId = Object.fromEntries(ns.map(n=>[n.id,n]));
+    const out = {};
+    for(const n of ns){
+      const lines = journal.filter(l=>l.node===n.id);
+      const disp = lines.filter(l=>l.kind==="dispatch");
+      const last = disp[disp.length-1];
+      const rec = last ? receipts.find(r=>r.node===n.id && r.attempt===last.attempt) : null;
+      const decision = rec ? lines.find(l=>(l.kind==="accept"||l.kind==="reject") && l.receipt===rec.id) : null;
+      const markers = last ? lines.filter(l=>l.kind==="marker" && l.attempt===last.attempt).map(l=>l.marker) : [];
+      let status, from, rules=[];
+      if(!last){ status="not-started"; from="no journal line"; rules.push(1); }
+      else if(!rec){ status="inflight"; from=`journal: dispatch #${last.attempt}${markers.length?", marker "+markers[markers.length-1]:""}`; rules.push(2); }
+      else if(decision && decision.kind==="accept"){ status="accepted"; from=`journal: accept ${rec.id} by ${decision.by}`; rules.push(5); }
+      else if(decision && decision.kind==="reject"){ status="rejected"; from=`journal: reject ${rec.id} by ${decision.by}`; rules.push(6); }
+      else if(rec.verdict==="pass"){ status="passed"; from=`receipt ${rec.id}: pass`; rules.push(3); }
+      else { status="failed"; from=`receipt ${rec.id}: fail`; rules.push(4); }
+      out[n.id] = {status, from, rules, attempt: last?last.attempt:0, rec};
+    }
+    const done = id => out[id] && (out[id].status==="passed"||out[id].status==="accepted");
+    for(const n of ns){
+      const s = out[n.id];
+      const eligibleSelf = ["not-started","failed","rejected"].includes(s.status);
+      const depsDone = n.depends_on.every(d=>done(d));
+      s.frontier = eligibleSelf && depsDone;
+      if(eligibleSelf && !depsDone && s.status==="not-started") s.status="blocked";
+      if(s.frontier) s.rules.push(7);
+    }
+    const findings=[];
+    for(const n of ns) for(const d of n.depends_on) if(!byId[d]) findings.push(`${n.id}: depends_on ${d} does not exist`);
+    const color={}; const stack=[];
+    function visit(id){ color[id]=1; stack.push(id);
+      for(const d of (byId[id]?byId[id].depends_on:[])){ if(!byId[d]) continue;
+        if(color[d]===1){ findings.push("cycle: "+stack.slice(stack.indexOf(d)).concat(d).join(" -> ")); }
+        else if(!color[d]) visit(d); }
+      stack.pop(); color[id]=2; }
+    for(const n of ns) if(!color[n.id]) visit(n.id);
+    return {out, findings};
+  }
+
+  // ---------- actions (each one appends; none edits) ----------
+  function dispatch(id){ const prev=journal.filter(l=>l.node===id&&l.kind==="dispatch").length; journal.push({t:tick(),kind:"dispatch",node:id,attempt:prev+1,worktree:`wt/${id}-${prev+1}`}); newest={j:journal.length-1,r:-1}; render(); }
+  function marker(id,att,m){ journal.push({t:tick(),kind:"marker",node:id,attempt:att,marker:m}); newest={j:journal.length-1,r:-1}; render(); }
+  function evaluate(id,att,verdict){ const n=NODES_BASE.find(x=>x.id===id); const crit=n.acceptance.map((c,i)=>[c, verdict==="pass"?"judged_pass":(i===0?"judged_fail":"judged_pass")]); receipts.push({id:`${id}-${att}`,node:id,attempt:att,verdict,criteria:crit}); newest={j:-1,r:receipts.length-1}; render(); }
+  function decide(id,recId,kind){ journal.push({t:tick(),kind,node:id,receipt:recId,by:"sab"}); newest={j:journal.length-1,r:-1}; render(); }
+
+  // ---------- render ----------
+  const $=s=>document.querySelector(s);
+  const LABEL={ "not-started":"not started", blocked:"blocked", inflight:"in flight", passed:"passed · provisional", failed:"failed", accepted:"accepted", rejected:"rejected" };
+  function esc(s){ return String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c])); }
+
+  function render(){
+    const ns = nodes();
+    const {out, findings} = derive(ns);
+    lastRule = new Set(Object.values(out).flatMap(s=>s.rules));
+
+    $("#nodes").innerHTML = ns.map(n=>`<div class="node"><span class="k">node_id:</span> ${n.id}\n<span class="k">title:</span> ${n.title}\n<span class="k">why:</span> ${esc(n.why)}\n<span class="k">depends_on:</span> [${n.depends_on.join(", ")}]\n<span class="k">acceptance:</span> ${n.acceptance.length} criteria</div>`).join("");
+
+    $("#journal").innerHTML = journal.length ? journal.map((l,i)=>{
+      let s = `${l.t}  ${l.kind.padEnd(8)} ${l.node}`;
+      if(l.kind==="dispatch") s+=`  attempt=${l.attempt}  worktree=${l.worktree}`;
+      if(l.kind==="marker")   s+=`  attempt=${l.attempt}  ${l.marker}`;
+      if(l.kind==="accept"||l.kind==="reject") s+=`  receipt=${l.receipt}  by=${l.by}`;
+      return `<span class="${i===newest.j?"new":""}">${esc(s)}</span>`; }).join("\n") : `<span class="empty">empty. nothing has been dispatched.</span>`;
+
+    $("#receipts").innerHTML = receipts.length ? receipts.map((r,i)=>{
+      const body = `receipts/${r.id}.json\n  node: ${r.node}  attempt: ${r.attempt}  verdict: ${r.verdict}\n` + r.criteria.map(([c,v])=>`  - ${v.padEnd(11)} ${c}`).join("\n");
+      return `<span class="${i===newest.r?"new":""}">${esc(body)}</span>`; }).join("\n\n") : `<span class="empty">empty. the evaluator has not written a verdict.</span>`;
+
+    const byId = Object.fromEntries(ns.map(n=>[n.id,n]));
+    let edges="", boxes="";
+    for(const n of ns) for(const d of n.depends_on){ if(!byId[d]) continue;
+      const [x1,y1]=POS[d], [x2,y2]=POS[n.id];
+      const live = (out[d].status==="passed"||out[d].status==="accepted");
+      edges += `<path class="edge ${live?"live":""}" d="M${x1+W} ${y1+H/2} C ${x1+W+40} ${y1+H/2}, ${x2-40} ${y2+H/2}, ${x2} ${y2+H/2}" marker-end="url(#arr)"/>`; }
+    for(const n of ns){ const [x,y]=POS[n.id]; const s=out[n.id];
+      boxes += `<g class="n ${s.status} ${s.frontier?"frontier":""}"><rect class="box" x="${x}" y="${y}" width="${W}" height="${H}" rx="2"/>
+        <text class="t" x="${x+12}" y="${y+28}">${n.id} <tspan style="font-weight:500">${n.title}</tspan></text>
+        <text class="s" x="${x+12}" y="${y+52}">${LABEL[s.status].toUpperCase()}${s.attempt?" · #"+s.attempt:""}</text>
+        ${s.frontier?`<polygon class="star" points="${x+W-14},${y+8} ${x+W-11},${y+16} ${x+W-3},${y+16} ${x+W-9},${y+21} ${x+W-7},${y+29} ${x+W-14},${y+24} ${x+W-21},${y+29} ${x+W-19},${y+21} ${x+W-25},${y+16} ${x+W-17},${y+16}"/>`:""}</g>`; }
+    $("#svg").innerHTML = `<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><g style="color:var(--line)">${edges}</g>${boxes}`;
+    $("#legend").innerHTML = ["not-started","blocked","inflight","passed","failed","accepted","rejected"].map(k=>`<span class="pill ${k}">${LABEL[k]}</span>`).join("") + `<span class="pill frontier">★ frontier</span>`;
+
+    $("#table tbody").innerHTML = ns.map(n=>{ const s=out[n.id]; let acts="";
+      if(s.frontier) acts += `<button class="act disp" data-a="dispatch" data-n="${n.id}" type="button">dispatch</button>`;
+      if(s.status==="inflight"){
+        acts += `<button class="act" data-a="marker" data-n="${n.id}" data-att="${s.attempt}" data-m="ms-1" type="button">marker ms-1</button>`;
+        acts += `<button class="act" data-a="marker" data-n="${n.id}" data-att="${s.attempt}" data-m="ms-2" type="button">marker ms-2</button>`;
+        acts += `<button class="act pass" data-a="eval" data-n="${n.id}" data-att="${s.attempt}" data-v="pass" type="button">evaluate → pass</button>`;
+        acts += `<button class="act fail" data-a="eval" data-n="${n.id}" data-att="${s.attempt}" data-v="fail" type="button">evaluate → fail</button>`; }
+      if(s.status==="passed"||s.status==="failed"){
+        acts += `<button class="act" data-a="decide" data-n="${n.id}" data-r="${s.rec.id}" data-k="accept" type="button">accept</button>`;
+        acts += `<button class="act fail" data-a="decide" data-n="${n.id}" data-r="${s.rec.id}" data-k="reject" type="button">reject</button>`; }
+      if(!acts) acts = `<span class="why">${s.status==="blocked"?"waiting on "+n.depends_on.filter(d=>!(out[d]&&(out[d].status==="passed"||out[d].status==="accepted"))).join(", "):"nothing to append"}</span>`;
+      return `<tr><td class="id">${n.id} ${n.title}</td><td><span class="pill ${s.frontier?"frontier":s.status}">${s.frontier?"★ "+LABEL[s.status]:LABEL[s.status]}</span></td><td class="mono" style="color:var(--mute)">${esc(s.from)}</td><td><div class="acts">${acts}</div></td></tr>`; }).join("");
+
+    $("#findings").innerHTML = findings.length ? findings.map(f=>`<li>${esc(f)}</li>`).join("") : `<li class="ok">0 findings. every depends_on target exists, no cycles.</li>`;
+    $("#break-note").textContent = broken ? "F now depends on Z (missing) and A depends on D (cycle). Both print; the graph on page 2 still renders." : "";
+
+    const L = [
+      [0,`<span class="c"># for one node, given nodes/, journal, receipts/</span>`],
+      [0,`last = last "dispatch" line for node in journal`],
+      [1,`if no last:                       status = not-started`],
+      [0,`rec  = receipt for (node, last.attempt)`],
+      [2,`if no rec:                        status = in-flight    <span class="c"># also the lock</span>`],
+      [5,`elif journal has accept rec.id:   status = accepted     <span class="c"># human, my fill</span>`],
+      [6,`elif journal has reject rec.id:   status = rejected     <span class="c"># human, my fill</span>`],
+      [3,`elif rec.verdict == pass:         status = passed (provisional)`],
+      [4,`else:                             status = failed`],
+      [0,``],
+      [7,`frontier = status in {not-started, failed, rejected}`],
+      [7,`       and every dep has status in {passed, accepted}`],
+    ];
+    $("#code").innerHTML = L.map(([r,s])=>`<span class="${r&&lastRule.has(r)?"hl":""}">${s||" "}</span>`).join("\n");
+  }
+
+  document.addEventListener("click", e=>{
+    const b = e.target.closest("button[data-a]"); if(!b) return;
+    const a=b.dataset.a, n=b.dataset.n;
+    if(a==="dispatch") dispatch(n);
+    else if(a==="marker") marker(n, +b.dataset.att, b.dataset.m);
+    else if(a==="eval") evaluate(n, +b.dataset.att, b.dataset.v);
+    else if(a==="decide") decide(n, b.dataset.r, b.dataset.k);
+  });
+  $("#btn-reset").addEventListener("click", ()=>{ reset(); render(); });
+  $("#btn-break").addEventListener("click", ()=>{ broken=!broken; $("#btn-break").textContent = broken?"Repair the graph":"Break the graph"; render(); });
+
+  render();
+  const h=(location.hash||"").replace("#",""); show(Math.max(0,ORDER.indexOf(h)));
+})();
+</script>
+
+</body></html>

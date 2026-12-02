@@ -1,0 +1,49 @@
+node:
+  id: string
+  title: string
+  why: string
+  depends_on:
+    - string
+  scope: string
+  acceptance_criteria:
+    - id: string
+      criterion: string
+  milestones:
+    - string
+
+
+# id
+# TBT: Local or universal ID - review Claude or Delta thread 
+#
+
+# title
+#
+#
+
+# why (OPTIONAL)
+# Explicit human intent for a specific slice of the graph. Should not be seen as in competition with acceptance criteria or milestones, simply just context.
+# The best argument for provisional nodes and proactive evaluation is when `why` and the current implementation do not match.
+
+# depends_on
+#
+#
+
+# scope
+#
+#
+
+# acceptance_criteria
+#
+#
+
+# acceptance_criteria.id
+#
+#
+
+# acceptance_criteria.criterion
+#
+#
+
+# milestones
+#
+#
