@@ -34,7 +34,7 @@ export type FindingKind =
   | 'missing_dependency' // depends_on names an id that no node has
   | 'self_dependency' // a node lists its own id in depends_on
   | 'cycle' // a dependency cycle between two or more nodes
-  | 'done_before_dependency' // a node is done while one of its dependencies is not
+  | 'ahead_of_dependency' // a node releases its dependents while one of its dependencies does not
   | 'bad_record' // a journal line or receipt failed validation; it was skipped
   | 'unknown_node' // a journal event or receipt names a node id that has no node
   | 'orphan_record'; // a result, activity, decision or receipt names an attempt that was never started
@@ -93,8 +93,15 @@ export type Activity = EventBase & { type: 'activity'; kind: ActivityKind; pid?:
 
 export type DecisionKind = 'accept' | 'reject' | 'defer' | 'abandon';
 
-/** A human decision on one attempt. A later decision on the same attempt replaces an earlier one. */
-export type Decision = EventBase & { type: 'decision'; decision: DecisionKind; by: string; note?: string };
+/** A human decision on an attempt, or on the node when attempt is absent (e.g. deferring a node nothing has
+ *  run on). A later decision replaces an earlier one; a new attempt_started ends the effect of earlier ones. */
+export type Decision = Omit<EventBase, 'attempt'> & {
+  type: 'decision';
+  attempt?: string;
+  decision: DecisionKind;
+  by: string;
+  note?: string;
+};
 
 export type JournalEvent = AttemptStarted | AttemptResult | Activity | Decision;
 
@@ -119,7 +126,7 @@ export type Receipt = {
 // ---- Derived status ----
 
 export type State =
-  | 'not_started' // no attempt_started for the node
+  | 'not_started' // no attempt_started and no decision for the node
   | 'running' // latest attempt has no result
   | 'blocked' // result outcome 'blocked'
   | 'awaiting_evaluation' // result reached, no receipt for the attempt
@@ -142,6 +149,7 @@ export type NodeStatus = {
   executor?: string;
   result?: AttemptResult;
   receipt?: Receipt;
+  /** The decision in effect: on the latest attempt, or on the node after the latest attempt_started. */
   decision?: Decision;
   /** The latest activity event of the latest attempt. */
   lastActivity?: Activity;
@@ -224,10 +232,10 @@ Modules it calls (their contracts):
   // './status.ts'
   derive(nodeIds: readonly string[], events: readonly JournalEvent[], receipts: readonly Receipt[]):
     { statuses: Map<string, NodeStatus>; findings: Finding[] }
-  isDone(status: NodeStatus): boolean
+  releases(status: NodeStatus): boolean
   // './frontier.ts'
-  frontier(graph: Graph, isDone: (id: string) => boolean): string[]
-  statusFindings(graph: Graph, isDone: (id: string) => boolean): Finding[]
+  frontier(graph: Graph, releases: (id: string) => boolean): string[]
+  statusFindings(graph: Graph, releases: (id: string) => boolean): Finding[]
   // './activity.ts'
   activityState(status: NodeStatus, now: Date, isAlive: (pid: number) => boolean): ActivityState | null
   pidAlive(pid: number): boolean
@@ -262,11 +270,11 @@ return 2. Any throw from writeNode: err "gdad: cannot write <nodes dir>: <error 
 Loading for status and show: loadNodes(<root>/nodes), then buildGraph. If ok is false: out the
 findingsBlock of the loadNodes findings then the duplicate_id findings, err "gdad: duplicate node ids;
 graph not built", return 1. Then readJournal, readReceipts and derive over the graph's node ids.
-done = (id) => isDone(statuses.get(id)!).
+released = (id) => releases(statuses.get(id)!).
 
-The ViewInput: graph; statuses; eligible = frontier(graph, done); activity = activityState for each
+The ViewInput: graph; statuses; eligible = frontier(graph, released); activity = activityState for each
 status whose state is 'running', non-null results only, with deps.now() and deps.isAlive; findings in this
-order: loadNodes, buildGraph, readJournal, readReceipts, derive, statusFindings(graph, done); now =
+order: loadNodes, buildGraph, readJournal, readReceipts, derive, statusFindings(graph, released); now =
 deps.now().
 
 Commands:
@@ -289,12 +297,14 @@ not have a node file).
   attempt is appended; derive reports it.)
 - `result <id> --outcome <reached|blocked> [--commit <c>] [--detail <d>] [--attempt <a>]`,
   `activity <id> --kind <read|write|other> [--pid <n>] [--detail <d>] [--attempt <a>]` and
-  `accept|reject|defer|abandon <id> [--note <n>] [--attempt <a>]`: attempt defaults to st.attempt; if
-  there is none and no --attempt was given: err "gdad: <id> has no attempt", return 2 (an event needs an
-  attempt). An --attempt that was never started is appended as given; derive reports it as orphan_record.
+  `accept|reject|defer|abandon <id> [--note <n>] [--attempt <a>]`: attempt defaults to st.attempt. If
+  there is none and no --attempt was given: for result and activity, err "gdad: <id> has no attempt",
+  return 2 (they report on an attempt); for a decision, the event has no attempt key (a decision on the
+  node, e.g. deferring a node nothing has run on). An --attempt that was never started is appended as given; derive reports it as orphan_record.
   Build the event with at = deps.now().toISOString(); --pid becomes Number(value);
   decisions carry by = deps.user and decision = the command name. If appendEvent throws, err "gdad: " +
-  the error message, return 2. out "recorded <type> for <attempt> on <id>" (type is the event type).
+  the error message, return 2. out "recorded <type> for <attempt> on <id>" (type is the event type), or "recorded decision on <id>"
+  for a decision without attempt.
   Return 0.
 After any record command that appended, re-read the journal and run derive([id], events, []); if it gives
 findings, out their findingsBlock (for example a repeated start or an attempt never started).

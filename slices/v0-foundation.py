@@ -149,24 +149,26 @@ nodes, transitively, excluding `id` itself, ascending. dependentsOf(graph, id): 
 _FRONTIER_CONTRACT = """\
 Module src/frontier.ts. Public surface:
 
-  export function frontier(graph: Graph, isDone: (id: string) => boolean): string[]
-  export function statusFindings(graph: Graph, isDone: (id: string) => boolean): Finding[]
+  export function frontier(graph: Graph, releases: (id: string) => boolean): string[]
+  export function statusFindings(graph: Graph, releases: (id: string) => boolean): Finding[]
 
-Done-ness is supplied by the caller (the CLI derives it from records) and is never read from a node.
+releases(id) is true when the node no longer holds its dependents back. The caller supplies it (the CLI
+derives it from records); it is never read from a node. It is not "done": done means accepted by the
+human.
 
-frontier: the ids of nodes where node.malformed is false, isDone(id) is false, and every id in the node's
-depends_on that names a node in graph.nodes is one for which isDone is true; ascending. An id that names no
-node is ignored, so a node whose dependencies are all missing is on the frontier when not done. A
-malformed node is never on the frontier, but it is an existing node: its dependents wait until it is done.
-A self dependency of a not-done node keeps it off. graph.unordered is not consulted. The frontier is a list
+frontier: the ids of nodes where node.malformed is false, releases(id) is false, and every id in the node's
+depends_on that names a node in graph.nodes is one for which releases is true; ascending. An id that names
+no node is ignored, so a node whose dependencies are all missing is on the frontier when it does not
+release. A malformed node is never on the frontier, but it is an existing node: its dependents wait until
+it releases. A self dependency of a node that does not release keeps it off. graph.unordered is not consulted. The frontier is a list
 for a human, not a dispatch decision.
 
-statusFindings: for each node, ascending by id, for which isDone(id) is true, one 'done_before_dependency'
+statusFindings: for each node, ascending by id, for which releases(id) is true, one 'ahead_of_dependency'
 finding per dependency (in depends_on order, repeats counted once) that names an existing node for which
-isDone is false; nodes [id, dependencyId], file = the node's file, detail like "a is done but its
-dependency b is not". Missing dependencies are ignored here; buildGraph already reports them.
+releases is false; nodes [id, dependencyId], file = the node's file, detail like "a releases its
+dependents but its dependency b does not". Missing dependencies are ignored here; buildGraph already reports them.
 
-isDone is called only with ids of nodes in graph.nodes, and may be called any number of times.
+releases is called only with ids of nodes in graph.nodes, and may be called any number of times.
 """
 
 _RECORDS_CONTRACT = """\
@@ -183,7 +185,8 @@ which Date.parse is not NaN.
 
 parseEvent(value): value must be a plain object. Keys and rules (types from src/types.ts):
 - Every event: v is exactly the number 1; type is one of 'attempt_started', 'attempt_result', 'activity',
-  'decision'; at passes isTimestamp; node and attempt are non-empty strings.
+  'decision'; at passes isTimestamp; node is a non-empty string; attempt is a non-empty string, required
+  for every type except decision, where it is optional (a decision without attempt is on the node).
 - attempt_started: executor non-empty string; base_commit optional non-empty string.
 - attempt_result: outcome 'reached' or 'blocked'; commit optional non-empty string, required when outcome is
   'reached'; detail optional string.
@@ -206,7 +209,7 @@ key, including `file`, is a problem. Problems are listed in the key order above 
 keys plus file = the `file` argument; findings items carry criterion only when present.
 
 serializeEvent(event): JSON.stringify of an object holding the event's keys in this order: v, type, at,
-node, attempt, then the type's own keys in the order listed above, optional keys only when present. No
+node, attempt (only when present), then the type's own keys in the order listed above, optional keys only when present. No
 trailing newline. It does not validate.
 """
 
@@ -258,7 +261,7 @@ Module src/status.ts: derive each node's status from the journal and receipts. P
 
   export function derive(nodeIds: readonly string[], events: readonly JournalEvent[],
                          receipts: readonly Receipt[]): { statuses: Map<string, NodeStatus>; findings: Finding[] }
-  export function isDone(status: NodeStatus): boolean
+  export function releases(status: NodeStatus): boolean
 
 derive:
 - statuses holds one entry for every id in nodeIds, inserted in ascending id order.
@@ -267,19 +270,23 @@ derive:
   and attempt; the event is otherwise ignored.
 - attempt_started registers attempt (node, attempt). A second attempt_started for an already-registered
   (node, attempt) -> 'bad_record', nodes [node], detail "attempt <a> of <node> started twice"; ignored.
-- Any other event whose (node, attempt) was not registered by an earlier event in the array ->
-  'orphan_record', nodes [node]; ignored.
+- Any other event that carries an attempt whose (node, attempt) was not registered by an earlier event in
+  the array -> 'orphan_record', nodes [node]; ignored. A decision without attempt is never an orphan.
 - attempts = the number of registered attempts of the node. The latest attempt is the attempt of the
   node's last registered attempt_started. executor comes from that attempt_started.
-- For the latest attempt: result = its last attempt_result event; decision = its last decision event;
-  lastActivity = its last activity event; lastEventAt = the `at` of its last accepted event of any type.
+- For the latest attempt: result = its last attempt_result event; lastActivity = its last activity event;
+  lastEventAt = the `at` of its last accepted event of any type that carries the latest attempt.
   Events of earlier attempts do not affect the status.
+- decision = the node's last decision event, in array order, that either carries the latest attempt or has
+  no attempt and comes after the latest attempt's attempt_started in the array. For a node with no
+  registered attempt, any decision without attempt counts. (A human can defer, abandon, reject or accept a
+  node before anything ran on it. A new attempt_started ends the effect of earlier decisions.)
 - Receipts: a receipt whose node is not in nodeIds -> 'unknown_node', nodes [node]. A receipt whose
   (node, attempt) is never registered by any attempt_started in events -> 'orphan_record', nodes [node].
   Both are otherwise ignored. Among receipts for the latest attempt, the chosen receipt is the one with the
   greatest Date.parse(at); on a tie, the later one in the array.
-- state of a node with no registered attempt: 'not_started', attempts 0, provisional true, and attempt,
-  executor, result, receipt, decision, lastActivity and lastEventAt not set.
+- A node with no registered attempt: attempts 0; attempt, executor, result, receipt, lastActivity and
+  lastEventAt not set; state from its decision (rule 1 below) when one counts, else 'not_started'.
 - state otherwise, first match wins:
   1. decision set -> 'accepted', 'rejected', 'deferred' or 'abandoned' (from accept, reject, defer,
      abandon). A human decision applies whatever the evaluation state, including a running attempt.
@@ -294,10 +301,11 @@ derive:
 - Findings in input order: event findings in array order, then receipt findings in array order.
 - Never mutates its inputs.
 
-isDone(status): true when state is 'accepted' or 'evaluated_pass', false otherwise. Reason, from the
+releases(status): true when state is 'accepted' or 'evaluated_pass', false otherwise. Reason, from the
 project's invariant 1: independently evaluated provisional progress may continue without human review
-between nodes, so an evaluated pass unlocks dependents; a rejection, failure, block or unfinished
-evaluation does not. A later rejection makes the node not done again.
+between nodes, so an evaluated pass releases dependents; a rejection, failure, block or unfinished
+evaluation does not. An evaluated pass is still not done: done means accepted by the human. A later
+rejection stops the node releasing.
 """
 
 _ACTIVITY_CONTRACT = """\
@@ -414,9 +422,10 @@ renderDetail(id), for an id in graph.nodes:
       detail is set.
     when receipt is set: "Receipt: <verdict> by <evaluator> on <commit> at <at>", then one line per
       receipt finding: "  - [<criterion>] <detail>" when criterion is set, else "  - <detail>".
-    when decision is set: "Decision: <decision> by <by> at <at>", then "  Note: <note>" when note is set.
     when input.activity has id: "Activity: <activity state>, last event <age> ago".
     when lastActivity is set: "Last activity: <kind> at <at>", then ": <detail>" when detail is set.
+  when decision is set (with or without an attempt): "Decision: <decision> by <by> at <at>", then
+    "  Note: <note>" when note is set.
   "Acceptance criteria:" then "  <criterion id>  <criterion>" each, or "  (none)"
   "Milestones:" then "  - <milestone>" each, or "  (none)"
   findingsBlock of the findings whose nodes include id.
@@ -454,10 +463,10 @@ Modules it calls (their contracts):
   // './status.ts'
   derive(nodeIds: readonly string[], events: readonly JournalEvent[], receipts: readonly Receipt[]):
     { statuses: Map<string, NodeStatus>; findings: Finding[] }
-  isDone(status: NodeStatus): boolean
+  releases(status: NodeStatus): boolean
   // './frontier.ts'
-  frontier(graph: Graph, isDone: (id: string) => boolean): string[]
-  statusFindings(graph: Graph, isDone: (id: string) => boolean): Finding[]
+  frontier(graph: Graph, releases: (id: string) => boolean): string[]
+  statusFindings(graph: Graph, releases: (id: string) => boolean): Finding[]
   // './activity.ts'
   activityState(status: NodeStatus, now: Date, isAlive: (pid: number) => boolean): ActivityState | null
   pidAlive(pid: number): boolean
@@ -492,11 +501,11 @@ return 2. Any throw from writeNode: err "gdad: cannot write <nodes dir>: <error 
 Loading for status and show: loadNodes(<root>/nodes), then buildGraph. If ok is false: out the
 findingsBlock of the loadNodes findings then the duplicate_id findings, err "gdad: duplicate node ids;
 graph not built", return 1. Then readJournal, readReceipts and derive over the graph's node ids.
-done = (id) => isDone(statuses.get(id)!).
+released = (id) => releases(statuses.get(id)!).
 
-The ViewInput: graph; statuses; eligible = frontier(graph, done); activity = activityState for each
+The ViewInput: graph; statuses; eligible = frontier(graph, released); activity = activityState for each
 status whose state is 'running', non-null results only, with deps.now() and deps.isAlive; findings in this
-order: loadNodes, buildGraph, readJournal, readReceipts, derive, statusFindings(graph, done); now =
+order: loadNodes, buildGraph, readJournal, readReceipts, derive, statusFindings(graph, released); now =
 deps.now().
 
 Commands:
@@ -519,12 +528,14 @@ not have a node file).
   attempt is appended; derive reports it.)
 - `result <id> --outcome <reached|blocked> [--commit <c>] [--detail <d>] [--attempt <a>]`,
   `activity <id> --kind <read|write|other> [--pid <n>] [--detail <d>] [--attempt <a>]` and
-  `accept|reject|defer|abandon <id> [--note <n>] [--attempt <a>]`: attempt defaults to st.attempt; if
-  there is none and no --attempt was given: err "gdad: <id> has no attempt", return 2 (an event needs an
-  attempt). An --attempt that was never started is appended as given; derive reports it as orphan_record.
+  `accept|reject|defer|abandon <id> [--note <n>] [--attempt <a>]`: attempt defaults to st.attempt. If
+  there is none and no --attempt was given: for result and activity, err "gdad: <id> has no attempt",
+  return 2 (they report on an attempt); for a decision, the event has no attempt key (a decision on the
+  node, e.g. deferring a node nothing has run on). An --attempt that was never started is appended as given; derive reports it as orphan_record.
   Build the event with at = deps.now().toISOString(); --pid becomes Number(value);
   decisions carry by = deps.user and decision = the command name. If appendEvent throws, err "gdad: " +
-  the error message, return 2. out "recorded <type> for <attempt> on <id>" (type is the event type).
+  the error message, return 2. out "recorded <type> for <attempt> on <id>" (type is the event type), or "recorded decision on <id>"
+  for a decision without attempt.
   Return 0.
 After any record command that appended, re-read the journal and run derive([id], events, []); if it gives
 findings, out their findingsBlock (for example a repeated start or an attempt never started).
@@ -621,21 +632,22 @@ TASKS = [
 11. Input nodes are not mutated (deep-equal to a copy taken before the call).
 12. A malformed node is placed like any other node.
 """),
-    _impl("s06-frontier", "src/frontier.ts", "dependency eligibility from a caller-supplied done predicate.",
+    _impl("s06-frontier", "src/frontier.ts", "dependency eligibility from a caller-supplied releases predicate.",
           _FRONTIER_CONTRACT),
     _test("s06-frontier-test", "src/frontier.test.ts", "src/frontier.ts", _FRONTIER_CONTRACT, """\
-1. Nothing done: the frontier is exactly the non-malformed nodes with no dependencies, sorted.
-2. Some done: a node whose dependencies are all done is eligible; one with any not-done dependency is not;
-   done nodes are never on it.
-3. Everything done: frontier [] and statusFindings [].
-4. b depends only on zz (no such node): b is on the frontier while not done; statusFindings ignores zz.
-5. a depends on zz (no such node), b depends on a: nothing done -> [a]; a done -> [b].
-6. A malformed root node m is never on the frontier; n depends on m: n is not eligible until m is done,
+1. Nothing releases: the frontier is exactly the non-malformed nodes with no dependencies, sorted.
+2. Some release: a node whose dependencies all release is eligible; one with any dependency that does not
+   release is not; releasing nodes are never on it.
+3. Everything releases: frontier [] and statusFindings [].
+4. b depends only on zz (no such node): b is on the frontier while it does not release; statusFindings
+   ignores zz.
+5. a depends on zz (no such node), b depends on a: nothing releases -> [a]; a releases -> [b].
+6. A malformed root node m is never on the frontier; n depends on m: n is not eligible until m releases,
    then it is.
-7. A done node with a not-done dependency gives one done_before_dependency finding, nodes [id, dep], file
-   set; a repeated dependency gives one finding.
+7. A releasing node with a dependency that does not release gives one ahead_of_dependency finding, nodes
+   [id, dep], file set; a repeated dependency gives one finding.
 8. statusFindings is ordered by node id, then depends_on order.
-9. isDone is only called with ids that are in graph.nodes (record the calls).
+9. releases is only called with ids that are in graph.nodes (record the calls).
 """, preface="""
 Build Graph values by hand (Map for nodes and dependents, arrays for layers and unordered); do not import
 src/graph.ts. Every Graph field and every Node field must be set. Insert into graph.nodes in ascending id
@@ -659,6 +671,8 @@ order, as the Graph type requires.
    false.
 10. serializeEvent puts keys in the contract order (compare the exact JSON string for one event of each
     type built with keys in a scrambled order) and omits absent optional keys.
+12. A decision without attempt parses ok and serializes without an attempt key; an attempt_started,
+    attempt_result or activity without attempt is ok false with a problem naming attempt.
 11. parseEvent(JSON.parse(serializeEvent(e))) returns ok with an event deep-equal to e, for each type.
 """),
     _impl("s04-journal", "src/journal.ts", "read and append the journal, read receipts.", _JOURNAL_CONTRACT,
@@ -701,13 +715,17 @@ Valid receipt example:
    set; a later decision replaces an earlier one; abandon on a running attempt -> abandoned.
 8. A second attempt: status follows the latest attempt only; attempts 2; the first attempt's receipt and
    decision do not apply.
+15. Decisions without attempt: defer on a node with no attempt -> deferred, attempts 0, decision set,
+    attempt unset, provisional true; accept on a node with no attempt -> accepted, provisional false; a
+    decision without attempt after a reached result replaces the attempt's state; an attempt_started after
+    a decision without attempt -> running, decision unset. Never orphan_record.
 9. Activity events set lastActivity (the last one) and lastEventAt.
 10. An event for an unknown node -> unknown_node; a result for an attempt never started -> orphan_record;
     a result before its attempt_started in the array -> orphan_record; a repeated attempt_started ->
     bad_record. None of them changes any status.
 11. A receipt for an unknown node -> unknown_node; for an attempt never started -> orphan_record.
 12. Findings: event findings in array order, then receipt findings.
-13. isDone: true for accepted and evaluated_pass; false for every other state.
+13. releases: true for accepted and evaluated_pass; false for every other state.
 14. Inputs are not mutated.
 """),
     _impl("s09-activity", "src/activity.ts", "activity state and age for running nodes.", _ACTIVITY_CONTRACT),
@@ -757,6 +775,8 @@ Valid receipt example:
    (one with criterion), decision with note, last activity with detail: assert the exact full array.
 7. Detail of a not_started node: no Attempt, Result, Receipt, Decision or Activity lines;
    "Provisional: yes"; "Depended on by:" lists dependents.
+9. Detail of a deferred node with no attempt (decision without attempt): no Attempt line; has
+   "Status: deferred" and "Decision: defer by sab at <at>".
 8. Detail findings are only those whose nodes include the id.
 """, preface="""
 Build Graph, NodeStatus and Finding values by hand; do not import other project modules except view.ts.
@@ -786,7 +806,8 @@ builds its own project.
 10. reject a: a rejected, b no longer eligible; accept a (deps.user "sab"): show a has
     "Decision: accept by sab at <now ISO>".
 11. start a again: "started a-2 on a"; status follows a-2 (running).
-12. result on a node with no attempt: exit 2, err "gdad: b has no attempt". result a --attempt zz
+12. result on a node with no attempt: exit 2, err "gdad: b has no attempt". defer b with no attempt: exit
+    0, out "recorded decision on b", and show b has "Status: deferred". result a --attempt zz
     --outcome blocked after start a: exit 0, out has a line starting "  ! orphan_record [a] ". start a
     --attempt a-1 a second time: exit 0, out has a line starting "  ! bad_record [a] ". start zz (no node
     file): exit 0, and the next status has a line starting "  ! unknown_node [zz] ".

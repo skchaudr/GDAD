@@ -34,7 +34,7 @@ export type FindingKind =
   | 'missing_dependency' // depends_on names an id that no node has
   | 'self_dependency' // a node lists its own id in depends_on
   | 'cycle' // a dependency cycle between two or more nodes
-  | 'done_before_dependency' // a node is done while one of its dependencies is not
+  | 'ahead_of_dependency' // a node releases its dependents while one of its dependencies does not
   | 'bad_record' // a journal line or receipt failed validation; it was skipped
   | 'unknown_node' // a journal event or receipt names a node id that has no node
   | 'orphan_record'; // a result, activity, decision or receipt names an attempt that was never started
@@ -93,8 +93,15 @@ export type Activity = EventBase & { type: 'activity'; kind: ActivityKind; pid?:
 
 export type DecisionKind = 'accept' | 'reject' | 'defer' | 'abandon';
 
-/** A human decision on one attempt. A later decision on the same attempt replaces an earlier one. */
-export type Decision = EventBase & { type: 'decision'; decision: DecisionKind; by: string; note?: string };
+/** A human decision on an attempt, or on the node when attempt is absent (e.g. deferring a node nothing has
+ *  run on). A later decision replaces an earlier one; a new attempt_started ends the effect of earlier ones. */
+export type Decision = Omit<EventBase, 'attempt'> & {
+  type: 'decision';
+  attempt?: string;
+  decision: DecisionKind;
+  by: string;
+  note?: string;
+};
 
 export type JournalEvent = AttemptStarted | AttemptResult | Activity | Decision;
 
@@ -119,7 +126,7 @@ export type Receipt = {
 // ---- Derived status ----
 
 export type State =
-  | 'not_started' // no attempt_started for the node
+  | 'not_started' // no attempt_started and no decision for the node
   | 'running' // latest attempt has no result
   | 'blocked' // result outcome 'blocked'
   | 'awaiting_evaluation' // result reached, no receipt for the attempt
@@ -142,6 +149,7 @@ export type NodeStatus = {
   executor?: string;
   result?: AttemptResult;
   receipt?: Receipt;
+  /** The decision in effect: on the latest attempt, or on the node after the latest attempt_started. */
   decision?: Decision;
   /** The latest activity event of the latest attempt. */
   lastActivity?: Activity;
@@ -206,7 +214,8 @@ which Date.parse is not NaN.
 
 parseEvent(value): value must be a plain object. Keys and rules (types from src/types.ts):
 - Every event: v is exactly the number 1; type is one of 'attempt_started', 'attempt_result', 'activity',
-  'decision'; at passes isTimestamp; node and attempt are non-empty strings.
+  'decision'; at passes isTimestamp; node is a non-empty string; attempt is a non-empty string, required
+  for every type except decision, where it is optional (a decision without attempt is on the node).
 - attempt_started: executor non-empty string; base_commit optional non-empty string.
 - attempt_result: outcome 'reached' or 'blocked'; commit optional non-empty string, required when outcome is
   'reached'; detail optional string.
@@ -229,7 +238,7 @@ key, including `file`, is a problem. Problems are listed in the key order above 
 keys plus file = the `file` argument; findings items carry criterion only when present.
 
 serializeEvent(event): JSON.stringify of an object holding the event's keys in this order: v, type, at,
-node, attempt, then the type's own keys in the order listed above, optional keys only when present. No
+node, attempt (only when present), then the type's own keys in the order listed above, optional keys only when present. No
 trailing newline. It does not validate.
 
 Return format: your whole reply has exactly this shape. The FILE line is the first line; the opening fence is

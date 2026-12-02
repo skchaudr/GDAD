@@ -34,7 +34,7 @@ export type FindingKind =
   | 'missing_dependency' // depends_on names an id that no node has
   | 'self_dependency' // a node lists its own id in depends_on
   | 'cycle' // a dependency cycle between two or more nodes
-  | 'done_before_dependency' // a node is done while one of its dependencies is not
+  | 'ahead_of_dependency' // a node releases its dependents while one of its dependencies does not
   | 'bad_record' // a journal line or receipt failed validation; it was skipped
   | 'unknown_node' // a journal event or receipt names a node id that has no node
   | 'orphan_record'; // a result, activity, decision or receipt names an attempt that was never started
@@ -93,8 +93,15 @@ export type Activity = EventBase & { type: 'activity'; kind: ActivityKind; pid?:
 
 export type DecisionKind = 'accept' | 'reject' | 'defer' | 'abandon';
 
-/** A human decision on one attempt. A later decision on the same attempt replaces an earlier one. */
-export type Decision = EventBase & { type: 'decision'; decision: DecisionKind; by: string; note?: string };
+/** A human decision on an attempt, or on the node when attempt is absent (e.g. deferring a node nothing has
+ *  run on). A later decision replaces an earlier one; a new attempt_started ends the effect of earlier ones. */
+export type Decision = Omit<EventBase, 'attempt'> & {
+  type: 'decision';
+  attempt?: string;
+  decision: DecisionKind;
+  by: string;
+  note?: string;
+};
 
 export type JournalEvent = AttemptStarted | AttemptResult | Activity | Decision;
 
@@ -119,7 +126,7 @@ export type Receipt = {
 // ---- Derived status ----
 
 export type State =
-  | 'not_started' // no attempt_started for the node
+  | 'not_started' // no attempt_started and no decision for the node
   | 'running' // latest attempt has no result
   | 'blocked' // result outcome 'blocked'
   | 'awaiting_evaluation' // result reached, no receipt for the attempt
@@ -142,6 +149,7 @@ export type NodeStatus = {
   executor?: string;
   result?: AttemptResult;
   receipt?: Receipt;
+  /** The decision in effect: on the latest attempt, or on the node after the latest attempt_started. */
   decision?: Decision;
   /** The latest activity event of the latest attempt. */
   lastActivity?: Activity;
@@ -207,7 +215,7 @@ Module src/status.ts: derive each node's status from the journal and receipts. P
 
   export function derive(nodeIds: readonly string[], events: readonly JournalEvent[],
                          receipts: readonly Receipt[]): { statuses: Map<string, NodeStatus>; findings: Finding[] }
-  export function isDone(status: NodeStatus): boolean
+  export function releases(status: NodeStatus): boolean
 
 derive:
 - statuses holds one entry for every id in nodeIds, inserted in ascending id order.
@@ -216,19 +224,23 @@ derive:
   and attempt; the event is otherwise ignored.
 - attempt_started registers attempt (node, attempt). A second attempt_started for an already-registered
   (node, attempt) -> 'bad_record', nodes [node], detail "attempt <a> of <node> started twice"; ignored.
-- Any other event whose (node, attempt) was not registered by an earlier event in the array ->
-  'orphan_record', nodes [node]; ignored.
+- Any other event that carries an attempt whose (node, attempt) was not registered by an earlier event in
+  the array -> 'orphan_record', nodes [node]; ignored. A decision without attempt is never an orphan.
 - attempts = the number of registered attempts of the node. The latest attempt is the attempt of the
   node's last registered attempt_started. executor comes from that attempt_started.
-- For the latest attempt: result = its last attempt_result event; decision = its last decision event;
-  lastActivity = its last activity event; lastEventAt = the `at` of its last accepted event of any type.
+- For the latest attempt: result = its last attempt_result event; lastActivity = its last activity event;
+  lastEventAt = the `at` of its last accepted event of any type that carries the latest attempt.
   Events of earlier attempts do not affect the status.
+- decision = the node's last decision event, in array order, that either carries the latest attempt or has
+  no attempt and comes after the latest attempt's attempt_started in the array. For a node with no
+  registered attempt, any decision without attempt counts. (A human can defer, abandon, reject or accept a
+  node before anything ran on it. A new attempt_started ends the effect of earlier decisions.)
 - Receipts: a receipt whose node is not in nodeIds -> 'unknown_node', nodes [node]. A receipt whose
   (node, attempt) is never registered by any attempt_started in events -> 'orphan_record', nodes [node].
   Both are otherwise ignored. Among receipts for the latest attempt, the chosen receipt is the one with the
   greatest Date.parse(at); on a tie, the later one in the array.
-- state of a node with no registered attempt: 'not_started', attempts 0, provisional true, and attempt,
-  executor, result, receipt, decision, lastActivity and lastEventAt not set.
+- A node with no registered attempt: attempts 0; attempt, executor, result, receipt, lastActivity and
+  lastEventAt not set; state from its decision (rule 1 below) when one counts, else 'not_started'.
 - state otherwise, first match wins:
   1. decision set -> 'accepted', 'rejected', 'deferred' or 'abandoned' (from accept, reject, defer,
      abandon). A human decision applies whatever the evaluation state, including a running attempt.
@@ -243,10 +255,11 @@ derive:
 - Findings in input order: event findings in array order, then receipt findings in array order.
 - Never mutates its inputs.
 
-isDone(status): true when state is 'accepted' or 'evaluated_pass', false otherwise. Reason, from the
+releases(status): true when state is 'accepted' or 'evaluated_pass', false otherwise. Reason, from the
 project's invariant 1: independently evaluated provisional progress may continue without human review
-between nodes, so an evaluated pass unlocks dependents; a rejection, failure, block or unfinished
-evaluation does not. A later rejection makes the node not done again.
+between nodes, so an evaluated pass releases dependents; a rejection, failure, block or unfinished
+evaluation does not. An evaluated pass is still not done: done means accepted by the human. A later
+rejection stops the node releasing.
 
 Required cases:
 1. No events: every node not_started, attempts 0, provisional true, optional fields absent; statuses
@@ -262,13 +275,17 @@ Required cases:
    set; a later decision replaces an earlier one; abandon on a running attempt -> abandoned.
 8. A second attempt: status follows the latest attempt only; attempts 2; the first attempt's receipt and
    decision do not apply.
+15. Decisions without attempt: defer on a node with no attempt -> deferred, attempts 0, decision set,
+    attempt unset, provisional true; accept on a node with no attempt -> accepted, provisional false; a
+    decision without attempt after a reached result replaces the attempt's state; an attempt_started after
+    a decision without attempt -> running, decision unset. Never orphan_record.
 9. Activity events set lastActivity (the last one) and lastEventAt.
 10. An event for an unknown node -> unknown_node; a result for an attempt never started -> orphan_record;
     a result before its attempt_started in the array -> orphan_record; a repeated attempt_started ->
     bad_record. None of them changes any status.
 11. A receipt for an unknown node -> unknown_node; for an attempt never started -> orphan_record.
 12. Findings: event findings in array order, then receipt findings.
-13. isDone: true for accepted and evaluated_pass; false for every other state.
+13. releases: true for accepted and evaluated_pass; false for every other state.
 14. Inputs are not mutated.
 
 Return format: your whole reply has exactly this shape. The FILE line is the first line; the opening fence is

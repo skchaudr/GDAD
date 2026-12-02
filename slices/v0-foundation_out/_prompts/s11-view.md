@@ -34,7 +34,7 @@ export type FindingKind =
   | 'missing_dependency' // depends_on names an id that no node has
   | 'self_dependency' // a node lists its own id in depends_on
   | 'cycle' // a dependency cycle between two or more nodes
-  | 'done_before_dependency' // a node is done while one of its dependencies is not
+  | 'ahead_of_dependency' // a node releases its dependents while one of its dependencies does not
   | 'bad_record' // a journal line or receipt failed validation; it was skipped
   | 'unknown_node' // a journal event or receipt names a node id that has no node
   | 'orphan_record'; // a result, activity, decision or receipt names an attempt that was never started
@@ -93,8 +93,15 @@ export type Activity = EventBase & { type: 'activity'; kind: ActivityKind; pid?:
 
 export type DecisionKind = 'accept' | 'reject' | 'defer' | 'abandon';
 
-/** A human decision on one attempt. A later decision on the same attempt replaces an earlier one. */
-export type Decision = EventBase & { type: 'decision'; decision: DecisionKind; by: string; note?: string };
+/** A human decision on an attempt, or on the node when attempt is absent (e.g. deferring a node nothing has
+ *  run on). A later decision replaces an earlier one; a new attempt_started ends the effect of earlier ones. */
+export type Decision = Omit<EventBase, 'attempt'> & {
+  type: 'decision';
+  attempt?: string;
+  decision: DecisionKind;
+  by: string;
+  note?: string;
+};
 
 export type JournalEvent = AttemptStarted | AttemptResult | Activity | Decision;
 
@@ -119,7 +126,7 @@ export type Receipt = {
 // ---- Derived status ----
 
 export type State =
-  | 'not_started' // no attempt_started for the node
+  | 'not_started' // no attempt_started and no decision for the node
   | 'running' // latest attempt has no result
   | 'blocked' // result outcome 'blocked'
   | 'awaiting_evaluation' // result reached, no receipt for the attempt
@@ -142,6 +149,7 @@ export type NodeStatus = {
   executor?: string;
   result?: AttemptResult;
   receipt?: Receipt;
+  /** The decision in effect: on the latest attempt, or on the node after the latest attempt_started. */
   decision?: Decision;
   /** The latest activity event of the latest attempt. */
   lastActivity?: Activity;
@@ -249,9 +257,10 @@ renderDetail(id), for an id in graph.nodes:
       detail is set.
     when receipt is set: "Receipt: <verdict> by <evaluator> on <commit> at <at>", then one line per
       receipt finding: "  - [<criterion>] <detail>" when criterion is set, else "  - <detail>".
-    when decision is set: "Decision: <decision> by <by> at <at>", then "  Note: <note>" when note is set.
     when input.activity has id: "Activity: <activity state>, last event <age> ago".
     when lastActivity is set: "Last activity: <kind> at <at>", then ": <detail>" when detail is set.
+  when decision is set (with or without an attempt): "Decision: <decision> by <by> at <at>", then
+    "  Note: <note>" when note is set.
   "Acceptance criteria:" then "  <criterion id>  <criterion>" each, or "  (none)"
   "Milestones:" then "  - <milestone>" each, or "  (none)"
   findingsBlock of the findings whose nodes include id.

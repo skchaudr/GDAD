@@ -34,7 +34,7 @@ export type FindingKind =
   | 'missing_dependency' // depends_on names an id that no node has
   | 'self_dependency' // a node lists its own id in depends_on
   | 'cycle' // a dependency cycle between two or more nodes
-  | 'done_before_dependency' // a node is done while one of its dependencies is not
+  | 'ahead_of_dependency' // a node releases its dependents while one of its dependencies does not
   | 'bad_record' // a journal line or receipt failed validation; it was skipped
   | 'unknown_node' // a journal event or receipt names a node id that has no node
   | 'orphan_record'; // a result, activity, decision or receipt names an attempt that was never started
@@ -93,8 +93,15 @@ export type Activity = EventBase & { type: 'activity'; kind: ActivityKind; pid?:
 
 export type DecisionKind = 'accept' | 'reject' | 'defer' | 'abandon';
 
-/** A human decision on one attempt. A later decision on the same attempt replaces an earlier one. */
-export type Decision = EventBase & { type: 'decision'; decision: DecisionKind; by: string; note?: string };
+/** A human decision on an attempt, or on the node when attempt is absent (e.g. deferring a node nothing has
+ *  run on). A later decision replaces an earlier one; a new attempt_started ends the effect of earlier ones. */
+export type Decision = Omit<EventBase, 'attempt'> & {
+  type: 'decision';
+  attempt?: string;
+  decision: DecisionKind;
+  by: string;
+  note?: string;
+};
 
 export type JournalEvent = AttemptStarted | AttemptResult | Activity | Decision;
 
@@ -119,7 +126,7 @@ export type Receipt = {
 // ---- Derived status ----
 
 export type State =
-  | 'not_started' // no attempt_started for the node
+  | 'not_started' // no attempt_started and no decision for the node
   | 'running' // latest attempt has no result
   | 'blocked' // result outcome 'blocked'
   | 'awaiting_evaluation' // result reached, no receipt for the attempt
@@ -142,6 +149,7 @@ export type NodeStatus = {
   executor?: string;
   result?: AttemptResult;
   receipt?: Receipt;
+  /** The decision in effect: on the latest attempt, or on the node after the latest attempt_started. */
   decision?: Decision;
   /** The latest activity event of the latest attempt. */
   lastActivity?: Activity;
@@ -209,38 +217,41 @@ Contract under test:
 
 Module src/frontier.ts. Public surface:
 
-  export function frontier(graph: Graph, isDone: (id: string) => boolean): string[]
-  export function statusFindings(graph: Graph, isDone: (id: string) => boolean): Finding[]
+  export function frontier(graph: Graph, releases: (id: string) => boolean): string[]
+  export function statusFindings(graph: Graph, releases: (id: string) => boolean): Finding[]
 
-Done-ness is supplied by the caller (the CLI derives it from records) and is never read from a node.
+releases(id) is true when the node no longer holds its dependents back. The caller supplies it (the CLI
+derives it from records); it is never read from a node. It is not "done": done means accepted by the
+human.
 
-frontier: the ids of nodes where node.malformed is false, isDone(id) is false, and every id in the node's
-depends_on that names a node in graph.nodes is one for which isDone is true; ascending. An id that names no
-node is ignored, so a node whose dependencies are all missing is on the frontier when not done. A
-malformed node is never on the frontier, but it is an existing node: its dependents wait until it is done.
-A self dependency of a not-done node keeps it off. graph.unordered is not consulted. The frontier is a list
+frontier: the ids of nodes where node.malformed is false, releases(id) is false, and every id in the node's
+depends_on that names a node in graph.nodes is one for which releases is true; ascending. An id that names
+no node is ignored, so a node whose dependencies are all missing is on the frontier when it does not
+release. A malformed node is never on the frontier, but it is an existing node: its dependents wait until
+it releases. A self dependency of a node that does not release keeps it off. graph.unordered is not consulted. The frontier is a list
 for a human, not a dispatch decision.
 
-statusFindings: for each node, ascending by id, for which isDone(id) is true, one 'done_before_dependency'
+statusFindings: for each node, ascending by id, for which releases(id) is true, one 'ahead_of_dependency'
 finding per dependency (in depends_on order, repeats counted once) that names an existing node for which
-isDone is false; nodes [id, dependencyId], file = the node's file, detail like "a is done but its
-dependency b is not". Missing dependencies are ignored here; buildGraph already reports them.
+releases is false; nodes [id, dependencyId], file = the node's file, detail like "a releases its
+dependents but its dependency b does not". Missing dependencies are ignored here; buildGraph already reports them.
 
-isDone is called only with ids of nodes in graph.nodes, and may be called any number of times.
+releases is called only with ids of nodes in graph.nodes, and may be called any number of times.
 
 Required cases:
-1. Nothing done: the frontier is exactly the non-malformed nodes with no dependencies, sorted.
-2. Some done: a node whose dependencies are all done is eligible; one with any not-done dependency is not;
-   done nodes are never on it.
-3. Everything done: frontier [] and statusFindings [].
-4. b depends only on zz (no such node): b is on the frontier while not done; statusFindings ignores zz.
-5. a depends on zz (no such node), b depends on a: nothing done -> [a]; a done -> [b].
-6. A malformed root node m is never on the frontier; n depends on m: n is not eligible until m is done,
+1. Nothing releases: the frontier is exactly the non-malformed nodes with no dependencies, sorted.
+2. Some release: a node whose dependencies all release is eligible; one with any dependency that does not
+   release is not; releasing nodes are never on it.
+3. Everything releases: frontier [] and statusFindings [].
+4. b depends only on zz (no such node): b is on the frontier while it does not release; statusFindings
+   ignores zz.
+5. a depends on zz (no such node), b depends on a: nothing releases -> [a]; a releases -> [b].
+6. A malformed root node m is never on the frontier; n depends on m: n is not eligible until m releases,
    then it is.
-7. A done node with a not-done dependency gives one done_before_dependency finding, nodes [id, dep], file
-   set; a repeated dependency gives one finding.
+7. A releasing node with a dependency that does not release gives one ahead_of_dependency finding, nodes
+   [id, dep], file set; a repeated dependency gives one finding.
 8. statusFindings is ordered by node id, then depends_on order.
-9. isDone is only called with ids that are in graph.nodes (record the calls).
+9. releases is only called with ids that are in graph.nodes (record the calls).
 
 Return format: your whole reply has exactly this shape. The FILE line is the first line; the opening fence is
 on the very next line; nothing comes before the FILE line or after the closing fence.
