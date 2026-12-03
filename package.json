@@ -6,8 +6,12 @@
     "node": ">=22"
   },
   "scripts": {
-    "test": "node --import tsx --test src/*.test.ts",
-    "typecheck": "tsc --noEmit"
+    "test": "node --import tsx --test model/*.test.ts",
+    "typecheck": "tsc --noEmit",
+    "simulate": "tsx model/simulate.ts"
+  },
+  "dependencies": {
+    "xstate": "5.33.3"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
