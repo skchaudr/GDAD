@@ -1,0 +1,17 @@
+node:
+  id: m2-spec-tests
+  title: Spec tests generated from the machine
+  depends_on:
+    - m1-lifecycle-and-records
+  scope: An iterator walks every path through the approved machine, turns each
+    path into pinned records, and records the state the machine ends in. These
+    tests are the spec.
+  acceptance_criteria:
+    - id: "1"
+      criterion: Every path through the approved machine has a generated test.
+    - id: "2"
+      criterion: Each test is built only from pinned records and cites the path it
+        came from.
+    - id: "3"
+      criterion: Regenerating from an unchanged machine produces the same tests.
+  milestones: []

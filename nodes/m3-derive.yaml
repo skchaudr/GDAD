@@ -1,0 +1,17 @@
+node:
+  id: m3-derive
+  title: derive() passes the spec tests
+  depends_on:
+    - m2-spec-tests
+  scope: "derive() in src/status.ts: status folded from the journal and receipts,
+    never stored. The current derive() is provisional code written before the
+    machine."
+  acceptance_criteria:
+    - id: "1"
+      criterion: derive() passes every spec test.
+    - id: "2"
+      criterion: Every disagreement found on the way was ruled on by Sab as a code bug
+        or a change to the machine.
+    - id: "3"
+      criterion: derive() imports no disk, git or model code.
+  milestones: []
