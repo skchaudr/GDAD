@@ -1,0 +1,14 @@
+node:
+  id: m1.2-strict-records
+  title: Strict record schemas (ExecutorResultSchema, ReceiptSchema, JournalEventSchema)
+  depends_on:
+    - m1.1-lifecycle-machine
+  scope: >
+    Parse-at-the-boundary schemas (ExecutorResultSchema, ReceiptSchema,
+    JournalEventSchema) with discriminated unions and schema versioning (v: 1)
+    for the three strict machine records.
+  acceptance_criteria:
+    - id: "1"
+      criterion: "Sab has pinned every field, type, version, and writer of the three strict records (ExecutorResultSchema, ReceiptSchema, JournalEventSchema), and every event in the machine is expressed as one of those records."
+  milestones:
+    - "ExecutorResultSchema, ReceiptSchema, and JournalEventSchema are pinned and validated at the boundary."

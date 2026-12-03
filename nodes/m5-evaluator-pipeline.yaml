@@ -1,0 +1,29 @@
+node:
+  id: m5-evaluator-pipeline
+  title: Code-first evals, bounded context builder, and receipt evaluation
+  depends_on:
+    - m2-pure-core
+  scope: >
+    Design patterns: Deterministic checks before LLM judgment, Pure
+    context-packet builder, Crash isolation. Primary functions:
+    runNodeEvals(node, commitSha) (executes pre-written / proactive
+    deterministic tests for criteria that code can verify),
+    buildEvaluatorContext(node, commitSha, evalOutput, milestoneFindings)
+    (one pure function that constructs the exact bounded context assigned to
+    an evaluation run), and evaluateAttempt() (grades commits at milestones
+    and at completion under explicit runtime bounds and crash isolation,
+    writing a validated Receipt or explicit unevaluated state).
+  acceptance_criteria:
+    - id: "1"
+      criterion: "runNodeEvals(node, commitSha) runs deterministic checks for code-verifiable criteria."
+      node_ref: m5.1-node-evals
+    - id: "2"
+      criterion: "buildEvaluatorContext() constructs the exact inspectable context packet for an evaluation run."
+      node_ref: m5.2-evaluator-context
+    - id: "3"
+      criterion: "evaluateAttempt() grades attempts under runtime bounds and writes validated receipts."
+      node_ref: m5.3-evaluate-attempt
+  milestones:
+    - "buildEvaluatorContext() is implemented as a pure function and unit-tested against concrete node and commit fixtures."
+    - "runNodeEvals() executes deterministic node checks prior to model judgment, and crash isolation records explicit unevaluated state on evaluator failure."
+    - "evaluateAttempt() produces validated milestone and final receipts bound to the commit SHA with path-cited findings and verified fix checks."

@@ -1,0 +1,29 @@
+node:
+  id: m4-dispatch-and-executor
+  title: Command-template dispatch, upfront guards, and silent-attempt liveness
+  depends_on:
+    - m2-pure-core
+  scope: >
+    Design patterns: Command template (executor is one config string run via
+    execa, no adapter hierarchy), Append-only journal as queue and lock.
+    Primary functions: buildExecutorPacket(node), dispatchNode(node, config)
+    (dispatches eligible nodes, appends attempt_started, attempt_result, and
+    process-exit-without-result events to the journal, overwrites one
+    last-seen timestamp per attempt in place on executor output, and enforces
+    upfront duplicate-dispatch and git index.lock guards), and
+    computeLiveness() (reports an attempt as silent when its last-seen age
+    exceeds one configured threshold; GDAD does not track thinking vs. writing).
+  acceptance_criteria:
+    - id: "1"
+      criterion: "buildExecutorPacket(node) and dispatchNode(node, config) dispatch executors and record results."
+      node_ref: m4.1-packet-and-dispatch
+    - id: "2"
+      criterion: "Upfront guards prevent duplicate dispatch and handle git index.lock collisions."
+      node_ref: m4.2-dispatch-guards
+    - id: "3"
+      criterion: "Exit-without-result journal events and advisory silent-attempt liveness are tracked."
+      node_ref: m4.3-liveness
+  milestones:
+    - "buildExecutorPacket(node) and dispatchNode(node, config) run a command-template executor on an eligible node and record attempt_started and attempt_result."
+    - "Duplicate-dispatch and git index.lock guards are wired and verified under concurrent dispatch tests."
+    - "dispatchNode() records process exits without a result in the journal and updates the in-place last-seen timestamp, and computeLiveness() reports silent attempts past the configured threshold."

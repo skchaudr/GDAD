@@ -1,0 +1,14 @@
+node:
+  id: m5.2-evaluator-context
+  title: Pure evaluator context packet builder (buildEvaluatorContext)
+  depends_on:
+    - m2-pure-core
+  scope: >
+    buildEvaluatorContext(node, commitSha, evalOutput, milestoneFindings): pure
+    function constructing the exact bounded context packet assigned to an
+    evaluation run.
+  acceptance_criteria:
+    - id: "1"
+      criterion: "buildEvaluatorContext(node, commitSha, evalOutput, milestoneFindings) is a single pure, inspectable function that constructs the evaluator's exact context packet for a node and commit SHA so Sab can inspect in code and fixtures the exact context assigned to any evaluation run."
+  milestones:
+    - "buildEvaluatorContext() is implemented as a pure function and unit-tested against concrete node and commit fixtures."

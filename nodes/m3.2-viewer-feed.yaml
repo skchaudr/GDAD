@@ -1,0 +1,16 @@
+node:
+  id: m3.2-viewer-feed
+  title: Viewer projection and node inspection (toViewerFeed)
+  depends_on:
+    - m2-pure-core
+  scope: >
+    toViewerFeed(graph, derived, liveness): pure derived view projecting
+    buildGraph, derive, and liveness into the shape the viewer reads, without
+    importing m4.
+  acceptance_criteria:
+    - id: "1"
+      criterion: "toViewerFeed(graph, derived, liveness) takes the liveness result as a third input (without importing m4) and, with the viewer, visually renders the full graph, dependency layers, collapsible node_ref subnodes, milestone ticks, silent attempts as a warning, clearly distinguished provisional vs. accepted state, and which nodes await Sab's decision."
+    - id: "2"
+      criterion: "Selecting any node in the viewer inspects its why, scope, acceptance criteria, milestones, derived status, receipts, and findings directly in the visual surface without shell pipelines."
+  milestones:
+    - "toViewerFeed(graph, derived, liveness) renders GDAD's own nodes, layers, findings, silent-attempt warnings, and node detail in the viewer."

@@ -1,0 +1,16 @@
+node:
+  id: m4.3-liveness
+  title: Process exit journal event and silent-attempt liveness (computeLiveness)
+  depends_on:
+    - m2-pure-core
+    - m4.1-packet-and-dispatch
+  scope: >
+    Journal recording of executor process exits without a result, in-place
+    last-seen timestamp updates per attempt on executor output, and
+    computeLiveness() reporting advisory silent attempts past one configured
+    threshold.
+  acceptance_criteria:
+    - id: "1"
+      criterion: "When the executor process exits without a result, dispatchNode() appends that exit to the journal as an event, and derive() applies the lifecycle transition for it from that record alone. While the process runs, dispatchNode() updates one last-seen timestamp per attempt each time the executor produces output; it is overwritten in place and is not a journal record. computeLiveness() reports an attempt as silent when its last-seen age exceeds one configured threshold. Silent is advisory: it is shown in the viewer and never changes node status. GDAD does not track thinking vs. writing; that belongs to external trace tools."
+  milestones:
+    - "dispatchNode() records process exits without a result in the journal and updates the in-place last-seen timestamp, and computeLiveness() reports silent attempts past the configured threshold."

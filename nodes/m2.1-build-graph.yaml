@@ -1,0 +1,16 @@
+node:
+  id: m2.1-build-graph
+  title: Graph construction and structural findings (buildGraph)
+  depends_on:
+    - m1-contracts-and-machine
+  scope: >
+    buildGraph(nodes): pure graph construction resolving horizontal
+    dependencies (depends_on), vertical criterion subnodes (node_ref),
+    dependency layers, dependents maps, and structural findings.
+  acceptance_criteria:
+    - id: "1"
+      criterion: "buildGraph(nodes) resolves horizontal dependencies (depends_on) and vertical criterion subnodes (node_ref) into deterministic dependency layers and dependents maps."
+    - id: "2"
+      criterion: "buildGraph(nodes) identifies concurrent frontier branches, missing dependencies, dependency cycles, and recursive node_ref containment deadlocks as plain-language findings."
+  milestones:
+    - "buildGraph(nodes) computes dependency layers, concurrent branches, node_ref containment, and structural findings."

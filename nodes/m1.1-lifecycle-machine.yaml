@@ -1,0 +1,13 @@
+node:
+  id: m1.1-lifecycle-machine
+  title: Node lifecycle state machine
+  depends_on: []
+  scope: >
+    The single node lifecycle state machine (lifecycleMachine), where every
+    state and transition is drawn and a missing arrow stands as an undecided
+    case.
+  acceptance_criteria:
+    - id: "1"
+      criterion: "Sab has approved the single node lifecycle state machine; every state and transition is drawn, and a missing arrow stands as an undecided case."
+  milestones:
+    - "The single node lifecycle state machine is approved with zero undecided transitions."

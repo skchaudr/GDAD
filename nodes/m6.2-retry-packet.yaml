@@ -1,0 +1,17 @@
+node:
+  id: m6.2-retry-packet
+  title: Findings-to-retry packet builder (buildRetryPacket)
+  depends_on:
+    - m3-graph-and-viewer
+    - m4-dispatch-and-executor
+    - m5-evaluator-pipeline
+    - m6.1-advance
+  scope: >
+    buildRetryPacket(node, receipt): injecting the evaluator's failing receipt
+    verdict and path-pointed findings into the next attempt's dispatch packet
+    against the unchanged node definition.
+  acceptance_criteria:
+    - id: "1"
+      criterion: "buildRetryPacket(node, receipt) injects the evaluator's failing receipt verdict and path-pointed findings directly into the next attempt's dispatch packet against the unchanged node definition, exercising derive()'s retry cap until the node passes or transitions to blocked (Invariants 2, 4, 9)."
+  milestones:
+    - "buildRetryPacket(node, receipt) wires failing receipt findings into a retry run and exercises derive()'s retry cap to blocked."

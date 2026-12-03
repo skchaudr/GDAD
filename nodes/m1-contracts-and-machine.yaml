@@ -1,0 +1,30 @@
+node:
+  id: m1-contracts-and-machine
+  title: Boundary contracts, node reader, and lifecycle state machine
+  depends_on: []
+  scope: >
+    Design patterns: Parse at the boundary (Zod), Discriminated unions, Schema
+    versioning (v: 1), State machine (a missing arrow is an undecided case).
+    Primary artifacts and functions: NodeSchema and readNodes() (tolerant YAML
+    reader with a loud-failure floor when criteria or milestones are missing,
+    including support for acceptance_criteria[].node_ref subnode references),
+    ExecutorResultSchema, ReceiptSchema, JournalEventSchema (strict, versioned
+    JSON/JSONL contracts), and lifecycleMachine with its path iterator that
+    generates the spec test suite.
+  acceptance_criteria:
+    - id: "1"
+      criterion: "The single node lifecycle state machine is drawn and approved."
+      node_ref: m1.1-lifecycle-machine
+    - id: "2"
+      criterion: "The three strict record schemas are pinned and map every machine event."
+      node_ref: m1.2-strict-records
+    - id: "3"
+      criterion: "NodeSchema and readNodes() load and validate node YAML files."
+      node_ref: m1.3-node-reader
+    - id: "4"
+      criterion: "The path iterator generates deterministic spec tests from the lifecycle machine."
+      node_ref: m1.4-path-iterator
+  milestones:
+    - "NodeSchema, readNodes(), ExecutorResultSchema, ReceiptSchema, and JournalEventSchema are pinned and validated at the boundary."
+    - "The single node lifecycle state machine is approved with zero undecided transitions."
+    - "The path iterator generates the complete deterministic spec-test suite from the approved machine."

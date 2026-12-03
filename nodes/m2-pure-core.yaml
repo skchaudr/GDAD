@@ -1,0 +1,24 @@
+node:
+  id: m2-pure-core
+  title: Pure graph construction and status reducer (buildGraph and derive)
+  depends_on:
+    - m1-contracts-and-machine
+  scope: >
+    Design patterns: Pure reducer, Event sourcing (status folded from journal
+    and receipts, never stored), Hexagonal import rule (dependency-cruiser:
+    zero disk, git, or LLM imports). Primary functions: buildGraph(nodes) and
+    derive(graph, journal, receipts), which owns node status, active attempt,
+    milestone progress, timeline, frontier eligibility, the retry cap before
+    blocked, provisional unlocking on evaluated_pass, and deterministic reject
+    cascade.
+  acceptance_criteria:
+    - id: "1"
+      criterion: "buildGraph(nodes) constructs the graph structure and structural findings."
+      node_ref: m2.1-build-graph
+    - id: "2"
+      criterion: "derive(graph, journal, receipts) computes pure status, timeline, and frontier rules."
+      node_ref: m2.2-derive
+  milestones:
+    - "buildGraph(nodes) computes dependency layers, concurrent branches, node_ref containment, and structural findings."
+    - "derive(graph, journal, receipts) passes every generated spec test including frontier gating, retry cap to blocked, provisional unlocking, and reject cascade."
+    - "Import guard rule is active and fails the build if m2's pure core imports disk, git, or LLM modules."

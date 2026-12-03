@@ -1,0 +1,30 @@
+node:
+  id: m3-graph-and-viewer
+  title: Node writing, viewer feed, and live refresh
+  depends_on:
+    - m2-pure-core
+  scope: >
+    Design patterns: Derived view (viewer state is a pure projection of
+    buildGraph + derive + liveness, never an independent store; m3 does not
+    import m4). Primary functions: writeNode() (create and update
+    schema-conforming node YAML files from approved human intent),
+    toViewerFeed(graph, derived, liveness) (projects nodes, dependency layers,
+    collapsible node_ref subnodes, milestone ticks, receipts, findings, silent
+    attempt warnings, and provisional vs. accepted state into the shape the
+    viewer reads), and live file watching for hot refresh.
+  acceptance_criteria:
+    - id: "1"
+      criterion: "writeNode() creates and updates schema-conforming node YAML files."
+      node_ref: m3.1-write-node
+    - id: "2"
+      criterion: "toViewerFeed(graph, derived, liveness) and the viewer render the graph, node details, and silent attempt warnings."
+      node_ref: m3.2-viewer-feed
+    - id: "3"
+      criterion: "Changes to node files or records refresh the viewer without restarting."
+      node_ref: m3.3-live-refresh
+    - id: "4"
+      criterion: "GDAD's own v0 milestone graph lives in nodes/ and is authored, analyzed, and visually inspected end-to-end through this workflow."
+  milestones:
+    - "writeNode() creates and updates canonical node files and round-trips cleanly through readNodes()."
+    - "toViewerFeed(graph, derived) renders GDAD's own nodes, layers, findings, and node detail in the viewer."
+    - "File watcher refreshes the viewer automatically on node YAML or record changes without restarting."

@@ -1,0 +1,21 @@
+node:
+  id: m2.2-derive
+  title: Pure status and frontier reducer (derive)
+  depends_on:
+    - m1-contracts-and-machine
+    - m2.1-build-graph
+  scope: >
+    derive(graph, journal, receipts): pure reducer folding journal events and
+    receipts into node status, active attempt, milestone progress, timeline,
+    and frontier eligibility under the hexagonal import rule (zero disk, git,
+    or LLM imports).
+  acceptance_criteria:
+    - id: "1"
+      criterion: "derive(graph, journal, receipts) folds journal events and receipts into node status, active attempt, milestone progress, timeline, and the eligible frontier with zero disk, git, or LLM imports (enforced by one import rule), passing every generated spec test from m1, with every disagreement found on the way ruled on by Sab as a code bug or a change to the machine."
+    - id: "2"
+      criterion: "In derive(), a node never releases its dependents until a passing final receipt matches the latest attempt's commit SHA, preventing downstream nodes from starting before evaluation completes."
+    - id: "3"
+      criterion: "derive() enforces the retry cap (transitioning a repeatedly failing node to blocked once the configured maximum is exhausted), provisional unlocking (a node with an evaluated_pass receipt enters provisional state and unlocks its dependents without auto-accepting), and deterministic reject cascade (rejecting a provisional node pulls downstream provisional dependents off the released path while preserving all prior commits, journal events, and receipts)."
+  milestones:
+    - "derive(graph, journal, receipts) passes every generated spec test including frontier gating, retry cap to blocked, provisional unlocking, and reject cascade."
+    - "Import guard rule is active and fails the build if m2's pure core imports disk, git, or LLM modules."

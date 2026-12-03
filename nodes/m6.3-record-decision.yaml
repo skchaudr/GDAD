@@ -1,0 +1,15 @@
+node:
+  id: m6.3-record-decision
+  title: Operator decision recorder (recordDecision)
+  depends_on:
+    - m3-graph-and-viewer
+    - m4-dispatch-and-executor
+    - m5-evaluator-pipeline
+  scope: >
+    recordDecision(node, decision): appending Sab's accept, reject, defer, or
+    abandon decision to the journal without overwriting prior records.
+  acceptance_criteria:
+    - id: "1"
+      criterion: "recordDecision(node, decision) appends Sab's accept, reject, defer, or abandon decision to the journal without overwriting prior records, exercising derive()'s provisional unlocking and downstream reject cascade in the frontier and viewer (Invariants 1, 4, 8, 9)."
+  milestones:
+    - "recordDecision() exercises accept, reject (with downstream provisional cascade), defer, and abandon on a multi-node run visible in the viewer."

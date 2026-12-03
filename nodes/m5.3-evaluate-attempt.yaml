@@ -1,0 +1,22 @@
+node:
+  id: m5.3-evaluate-attempt
+  title: Bounded attempt evaluation and receipt emission (evaluateAttempt)
+  depends_on:
+    - m2-pure-core
+    - m5.1-node-evals
+    - m5.2-evaluator-context
+  scope: >
+    evaluateAttempt(): grading commits at milestones and final completion under
+    explicit runtime bounds and crash isolation, verifying claimed fixes,
+    citing referenced node receipts for node_ref criteria, and writing a
+    strict Receipt or explicit unevaluated state.
+  acceptance_criteria:
+    - id: "1"
+      criterion: "evaluateAttempt() enforces explicit runtime constraints (bounded diff/context scope, timeout/turn cap, and crash isolation); if an evaluator run crashes, times out, or fails to produce a valid receipt, the attempt is explicitly recorded as unevaluated rather than silently passing or disappearing (Invariants 4, 9)."
+    - id: "2"
+      criterion: "evaluateAttempt() grades commits at authored milestones (without halting execution) and at final completion, explicitly verifies fixes claimed in the executor result against prior findings, and writes a strict Receipt bound to the attempt and commit SHA that cites file paths and evidence for both passing and failing criteria and includes a slot for a proposed corrective node (Invariants 2, 3, 4)."
+    - id: "3"
+      criterion: "evaluateAttempt() treats a criterion with a node_ref as an ordinary criterion: it marks it met or unmet in the receipt, citing the referenced node's latest receipt as evidence. A parent node is evaluated as a whole against its why, scope, and criteria like any other node, and the overall verdict remains the evaluator's judgment."
+  milestones:
+    - "Crash isolation and runtime bounds record explicit unevaluated state on evaluator failure."
+    - "evaluateAttempt() produces validated milestone and final receipts bound to the commit SHA with path-cited findings and verified fix checks."

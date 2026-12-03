@@ -1,0 +1,14 @@
+node:
+  id: m1.4-path-iterator
+  title: Lifecycle machine path iterator and generated spec tests
+  depends_on:
+    - m1.1-lifecycle-machine
+    - m1.2-strict-records
+  scope: >
+    The path iterator over lifecycleMachine that generates the deterministic
+    spec test suite from pinned records.
+  acceptance_criteria:
+    - id: "1"
+      criterion: "An iterator walks every path through the approved lifecycle machine and generates deterministic spec tests built exclusively from pinned records, citing the path each test came from, and regenerating identical tests from an unchanged machine."
+  milestones:
+    - "The path iterator generates the complete deterministic spec-test suite from the approved machine."

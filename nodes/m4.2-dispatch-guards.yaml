@@ -1,0 +1,14 @@
+node:
+  id: m4.2-dispatch-guards
+  title: Duplicate-dispatch and git index.lock guards
+  depends_on:
+    - m2-pure-core
+    - m4.1-packet-and-dispatch
+  scope: >
+    Upfront guards in dispatchNode() preventing duplicate dispatch of an
+    already-running node and handling git index.lock collisions cleanly.
+  acceptance_criteria:
+    - id: "1"
+      criterion: "Upfront guards in dispatchNode() block duplicate dispatch of an already-running node and handle git index.lock collisions cleanly so batches of concurrent frontier nodes can run safely (Invariant 9)."
+  milestones:
+    - "Duplicate-dispatch and git index.lock guards are wired and verified under concurrent dispatch tests."

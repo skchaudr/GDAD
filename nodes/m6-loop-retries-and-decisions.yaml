@@ -1,0 +1,35 @@
+node:
+  id: m6-loop-retries-and-decisions
+  title: Loop driver (advance), retry packet handoff, and operator decisions
+  depends_on:
+    - m3-graph-and-viewer
+    - m4-dispatch-and-executor
+    - m5-evaluator-pipeline
+  scope: >
+    Design patterns: Explicit stage handoff, Append-only decision records.
+    Primary functions owned by m6: advance() (drives the loop: when an
+    executor result lands at a milestone or completion, runs evaluateAttempt(),
+    appends/records the receipt, re-runs derive(), and dispatches newly
+    eligible frontier nodes), buildRetryPacket(node, receipt) (injects the
+    evaluator's failing verdict and path-pointed findings into the next
+    attempt's dispatch packet against the unchanged node), and
+    recordDecision(node, decision) (appends accept, reject, defer, or abandon
+    to the journal). Retry cap, provisional unlock, and reject cascade remain
+    pure rules inside derive() in m2 that m6 exercises end to end; m3 is in
+    depends_on so the end-to-end run is visible in the viewer.
+  acceptance_criteria:
+    - id: "1"
+      criterion: "advance() drives the runtime loop across evaluation, derive(), frontier release, and corrective proposals."
+      node_ref: m6.1-advance
+    - id: "2"
+      criterion: "buildRetryPacket(node, receipt) wires failing receipt findings into retry dispatch."
+      node_ref: m6.2-retry-packet
+    - id: "3"
+      criterion: "recordDecision(node, decision) appends human decisions to the journal."
+      node_ref: m6.3-record-decision
+    - id: "4"
+      criterion: "End-to-end self-hosted run: a multi-node slice of GDAD's own graph travels through advance(), buildRetryPacket(), and recordDecision(), with derived state coming solely from pinned records and the viewer (m3) showing each transition, provisional unlock, reject cascade, and nodes awaiting Sab's decision."
+  milestones:
+    - "advance() drives one practice node end to end from executor result through evaluator receipt, derive() state transition, frontier release, and viewer update."
+    - "buildRetryPacket(node, receipt) wires failing receipt findings into a retry run and exercises derive()'s retry cap to blocked."
+    - "recordDecision() exercises accept, reject (with downstream provisional cascade), defer, and abandon on a multi-node run visible in the viewer."

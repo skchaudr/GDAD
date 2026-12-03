@@ -1,0 +1,16 @@
+node:
+  id: m4.1-packet-and-dispatch
+  title: Task packet assembly and command-template dispatch (buildExecutorPacket, dispatchNode)
+  depends_on:
+    - m2-pure-core
+  scope: >
+    buildExecutorPacket(node) and dispatchNode(node, config): command-template
+    executor invocation and append-only journal recording of attempt_started
+    and attempt_result.
+  acceptance_criteria:
+    - id: "1"
+      criterion: "buildExecutorPacket(node) and dispatchNode(node, config) dispatch eligible frontier nodes through one configurable command template and append attempt_started and attempt_result to the journal without GDAD owning the executor's session lifecycle (Invariant 7)."
+    - id: "2"
+      criterion: "The executor interface adds near-zero overhead: the agent receives its task packet, commits work, and returns a validated ExecutorResult (reached or blocked with a reason, bound to a commit SHA, and listing which prior milestone or attempt findings it addressed) per milestone and at completion."
+  milestones:
+    - "buildExecutorPacket(node) and dispatchNode(node, config) run a command-template executor on an eligible node and record attempt_started and attempt_result."

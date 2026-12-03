@@ -8,12 +8,12 @@ node:
   acceptance_criteria:
     - id: string
       criterion: string
+      node_ref: string
   milestones:
     - string
 
-
 # id
-# TBT: Local or universal ID - review Claude or Delta thread 
+# TBT: Local or universal ID - review Claude or Delta thread
 #
 
 # title
@@ -43,6 +43,11 @@ node:
 # acceptance_criteria.criterion
 #
 #
+
+# acceptance_criteria.node_ref (OPTIONAL)
+# The id of another node. A criterion with a node_ref is an ordinary
+# criterion; its evidence is the referenced node's receipt. A referenced
+# node uses this same schema and the same lifecycle.
 
 # milestones
 #

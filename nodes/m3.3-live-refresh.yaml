@@ -1,0 +1,14 @@
+node:
+  id: m3.3-live-refresh
+  title: Live viewer refresh on node and record changes
+  depends_on:
+    - m2-pure-core
+    - m3.2-viewer-feed
+  scope: >
+    File watching on canonical node files and records to refresh
+    toViewerFeed() and the viewer automatically without restarting.
+  acceptance_criteria:
+    - id: "1"
+      criterion: "Editing a canonical node file or appending a record refreshes toViewerFeed() and the viewer automatically without restarting."
+  milestones:
+    - "File watcher refreshes the viewer automatically on node YAML or record changes without restarting."

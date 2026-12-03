@@ -1,0 +1,13 @@
+node:
+  id: m3.1-write-node
+  title: Node YAML creation and updates (writeNode)
+  depends_on:
+    - m2-pure-core
+  scope: >
+    writeNode(): creating and updating schema-conforming node YAML files from
+    approved human intent.
+  acceptance_criteria:
+    - id: "1"
+      criterion: "writeNode() creates and updates schema-conforming node YAML files from approved human intent without clobbering existing fields or losing why, milestones, or node_ref links on round-trip with readNodes()."
+  milestones:
+    - "writeNode() creates and updates canonical node files and round-trips cleanly through readNodes()."

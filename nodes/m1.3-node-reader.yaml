@@ -1,0 +1,13 @@
+node:
+  id: m1.3-node-reader
+  title: NodeSchema and readNodes()
+  depends_on: []
+  scope: >
+    NodeSchema and readNodes(): tolerant YAML reader with a loud-failure floor
+    when criteria or milestones are missing, including support for
+    acceptance_criteria[].node_ref subnode references.
+  acceptance_criteria:
+    - id: "1"
+      criterion: "NodeSchema and readNodes() load and validate canonical node YAML files (why, depends_on, scope, acceptance_criteria with optional node_ref, milestones) tolerantly on unfamiliar fields while failing loudly with clear findings when a file is malformed or missing required criteria or milestones, without dropping valid peer nodes."
+  milestones:
+    - "NodeSchema and readNodes() are pinned and validated at the boundary."

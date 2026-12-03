@@ -1,0 +1,14 @@
+node:
+  id: m5.1-node-evals
+  title: Deterministic node eval runner (runNodeEvals)
+  depends_on:
+    - m2-pure-core
+  scope: >
+    runNodeEvals(node, commitSha): executing pre-written / proactive
+    deterministic tests and evals for criteria verifiable by code before
+    invoking model judgment.
+  acceptance_criteria:
+    - id: "1"
+      criterion: "runNodeEvals(node, commitSha) executes pre-written / proactive deterministic tests and evals for criteria verifiable by code first, so the evaluator spends model judgment only on what deterministic checks cannot decide."
+  milestones:
+    - "runNodeEvals() executes deterministic node checks prior to model judgment."
