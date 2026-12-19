@@ -1,0 +1,269 @@
+---
+title: "Capability graph (proposal)"
+date: 2026-12-18
+tags: [proposal]
+---
+
+# Capability graph — PROPOSAL, not approved
+
+Status: draft by claude-code opus-5.5 on 2026-12-18, at Sab's request. Nothing
+here is canonical. It does not change `nodes/` or `schema/node.yaml`.
+
+## Purpose
+
+`nodes/m1`–`m6` is an execution graph: phases, functions and libraries. It is
+good at that, and it stays. It has no `why`, because a "why" belongs to an
+outcome, not to a function.
+
+This file proposes a capability graph above it. Each capability node states
+what Sab can do when it is done, in terms that survive an architecture change.
+Each criterion is written so that a person or a script can check it.
+
+Rules for this draft:
+- Capability nodes use the existing node schema. No new fields.
+- `why` is empty on purpose. `why` is Sab's to write. Each node lists a
+  candidate quote from existing GDAD docs as a starting point, not as his words.
+- The link to execution nodes is a table at the end, not a schema field. The
+  link mechanism is an open decision (see "Decisions for Sab").
+- `[N]` marks a number Sab sets.
+
+## Graph
+
+```mermaid
+flowchart LR
+  C1[cap-1 state intent] --> C2[cap-2 see the graph]
+  C3[cap-3 trust the record] --> C4[cap-4 delegate and know]
+  C2 --> C4
+  C1 --> C5[cap-5 independent judgment]
+  C3 --> C5
+  C4 --> C6[cap-6 decide and keep moving]
+  C5 --> C6
+  C6 --> C7[cap-7 v0 finish line]
+  C2 --> C7
+```
+
+cap-5 does not depend on cap-4: the evaluator can judge any commit against a
+node, including work done by hand. This lets judgment exist before dispatch.
+
+## Nodes
+
+```yaml
+node:
+  id: cap-1-state-intent
+  title: I can write down what I want built, and GDAD tells me when it is malformed
+  why: ""  # Sab writes. Candidate (GDAD-ORIGINS.md): "Preserve intent."
+  depends_on: []
+  scope: >
+    Creating, updating and validating node definitions. Not in scope: how a
+    node is implemented or by whom.
+  acceptance_criteria:
+    - id: "1"
+      criterion: "I can create a node and update an existing node through GDAD. A write followed by a read returns the same why, criteria, milestones and links."
+    - id: "2"
+      criterion: "A malformed node file produces a finding that names the file and the problem, and every valid node still loads."
+    - id: "3"
+      criterion: "GDAD changes a canonical node only after I approve that exact change."
+  milestones:
+    - "This capability graph loads with zero findings."
+    - "A deliberately broken node file produces a finding, and the rest of the graph still loads."
+```
+
+```yaml
+node:
+  id: cap-2-see-the-graph
+  title: I can see the whole project, its order, and what can run at the same time
+  why: ""  # Sab writes. Candidate (GDAD-ORIGINS.md): "make rapid progress legible and grounded enough that the human does not lose the project while agents race ahead."
+  depends_on:
+    - cap-1-state-intent
+  scope: >
+    A visual surface for the graph and each node. Not in scope: execution
+    state, which cap-4 to cap-6 add to the same surface.
+  acceptance_criteria:
+    - id: "1"
+      criterion: "The viewer shows every node, its dependencies and its parent/child links. I can collapse a parent into one box and expand it again."
+    - id: "2"
+      criterion: "The viewer marks which nodes can start now and which can run at the same time."
+    - id: "3"
+      criterion: "Missing dependencies, cycles and containment deadlocks appear in the viewer as plain-language findings."
+    - id: "4"
+      criterion: "Selecting a node shows its why, scope, criteria and milestones. No shell command is needed."
+    - id: "5"
+      criterion: "Editing a node file updates the viewer within [N] seconds, with no restart."
+  milestones:
+    - "GDAD's own graph renders with layers, concurrency and findings."
+    - "An edit to a node file appears in the open viewer without a restart."
+```
+
+```yaml
+node:
+  id: cap-3-trust-the-record
+  title: Everything GDAD shows me comes from files I can open, and survives a restart
+  why: ""  # Sab writes. Candidate (GDAD-BLACKBOX-FAILURE.md): "Every stage writes a file the operator can open: node YAML, journal, receipt. Nothing derivable is stored; nothing stored needs a query to read."
+  depends_on: []
+  scope: >
+    The durable records and the rules that turn them into status. Not in
+    scope: what writes the records (cap-4 to cap-6).
+  acceptance_criteria:
+    - id: "1"
+      criterion: "Every status, timeline entry and decision that GDAD shows traces to a record file I can open."
+    - id: "2"
+      criterion: "Closing GDAD and opening it again shows the same status for every node. A script compares a status snapshot before and after and finds no difference."
+    - id: "3"
+      criterion: "GDAD never overwrites or deletes a record. Corrections are new records."
+    - id: "4"
+      criterion: "I have approved every lifecycle state and transition, and each transition has a test. A missing transition is an undecided case, not a silent default."
+  milestones:
+    - "I approve the lifecycle and the record shapes."
+    - "The restart snapshot comparison passes on GDAD's own graph."
+```
+
+```yaml
+node:
+  id: cap-4-delegate-and-know
+  title: I can hand a node to a coding agent and know whether it started, is working, or stopped
+  why: ""  # Sab writes. Candidate (GDAD-ORIGINS.md): "After the owner gave the go-ahead, OpenClaw did not actually dispatch the tasks. The owner discovered this the next morning."
+  depends_on:
+    - cap-2-see-the-graph
+    - cap-3-trust-the-record
+  scope: >
+    Starting an external executor on an eligible node and recording what
+    happened. Not in scope: running, supervising or restarting the executor's
+    session (Invariant 7).
+  acceptance_criteria:
+    - id: "1"
+      criterion: "I can send an eligible node to an executor I configure. GDAD refuses a node that is not eligible or is already running, and says why."
+    - id: "2"
+      criterion: "Within [N] seconds of a dispatch, the viewer shows the attempt as started or shows that it failed to start. A dispatch request alone never shows as started."
+    - id: "3"
+      criterion: "The viewer shows last activity for each running attempt, marks an attempt silent after [N] minutes, and shows an exit without a result."
+  milestones:
+    - "One node is dispatched to a real executor and shows as started in the viewer."
+    - "A killed executor shows as exited without a result."
+```
+
+```yaml
+node:
+  id: cap-5-independent-judgment
+  title: I can see whether an attempt achieved its intent, judged by something other than the agent that did it
+  why: ""  # Sab writes. Candidate (GDAD-ORIGINS.md): "progress need not stop while the human is away, nor should progress mean uncritically accepting generated work."
+  depends_on:
+    - cap-1-state-intent
+    - cap-3-trust-the-record
+  scope: >
+    Evaluating a commit against a node and its project context, and showing
+    the result. Not in scope: acting on the result (cap-6).
+  acceptance_criteria:
+    - id: "1"
+      criterion: "For a node and a commit, I get a receipt that marks each criterion met or unmet with cited evidence. The evaluator is not the executor."
+    - id: "2"
+      criterion: "Drift from the node's why or the project invariants appears as a finding, even when every criterion is met."
+    - id: "3"
+      criterion: "When an evaluation crashes, times out or returns invalid output, the viewer shows 'evaluation unfinished'. It never shows a pass or a fail for that run."
+    - id: "4"
+      criterion: "For any receipt, I can open the exact context the evaluator received."
+    - id: "5"
+      criterion: "Findings from a milestone evaluation appear in the viewer while the attempt is still running."
+  milestones:
+    - "A hand-made commit on one GDAD node gets a receipt with cited evidence."
+    - "A forced evaluator crash shows as 'evaluation unfinished'."
+```
+
+```yaml
+node:
+  id: cap-6-decide-and-keep-moving
+  title: I decide what counts as done, and work keeps moving while I am away without that decision being made for me
+  why: ""  # Sab writes. Candidate (GDAD-BLACKBOX-FAILURE.md): "'Observed something going wrong' has to be followed by 'acted on it' from the same surface, or the observation was only a log."
+  depends_on:
+    - cap-4-delegate-and-know
+    - cap-5-independent-judgment
+  scope: >
+    Human decisions, provisional progress, retries and corrective proposals.
+    Not in scope: changing the graph without approval.
+  acceptance_criteria:
+    - id: "1"
+      criterion: "I can accept, reject, defer or abandon a node from the same screen where I see its status and receipts."
+    - id: "2"
+      criterion: "A passing evaluation lets dependents start provisionally. No node becomes accepted without my decision."
+    - id: "3"
+      criterion: "Rejecting a node withdraws downstream provisional work. No commit or record is deleted."
+    - id: "4"
+      criterion: "A failed attempt either retries with the evaluator's findings, up to [N] attempts, or waits for me with the reason visible."
+    - id: "5"
+      criterion: "A corrective node that the evaluator proposes appears as a proposal. It changes the graph or starts work only after I approve it."
+  milestones:
+    - "A provisional pass unlocks a dependent, and my rejection pulls it back."
+    - "A failed attempt retries with findings and stops at the cap."
+```
+
+```yaml
+node:
+  id: cap-7-v0-finish-line
+  title: GDAD carries real work end to end while I am not watching
+  why: ""  # Sab writes. Candidate (README.md): "The goal: make it safe to not be watching."
+  depends_on:
+    - cap-2-see-the-graph
+    - cap-6-decide-and-keep-moving
+  scope: >
+    The release test for v0. Not in scope: any capability not already in
+    cap-1 to cap-6.
+  acceptance_criteria:
+    - id: "1"
+      criterion: "A multi-node slice of a real graph goes from dispatch to milestone findings, final receipt, provisional pass and my decision, with every step visible in the viewer."
+    - id: "2"
+      criterion: "The same run includes at least one failed attempt and one rejection."
+    - id: "3"
+      criterion: "After the run, I can reconstruct what happened from the viewer alone, without asking an agent (Invariant 8)."
+    - id: "4"
+      criterion: "GDAD runs on a new machine after less than 10 minutes of setup."
+  milestones:
+    - "The multi-node run completes with every step visible."
+    - "A fresh machine runs the same graph after setup."
+```
+
+## Link to the execution graph
+
+| Execution node | Capability |
+|---|---|
+| m1.1 lifecycle machine | cap-3 (4) |
+| m1.2 strict records | cap-3 (1, 3) |
+| m1.3 node reader | cap-1 (2) |
+| m1.4 path iterator | cap-3 (4) |
+| m2.1 build graph | cap-2 (2, 3) |
+| m2.2 derive | cap-3 (1), cap-6 (2, 3, 4) |
+| m3.1 write node | cap-1 (1, 3) |
+| m3.2 viewer feed | cap-2 (1, 4), cap-4 (3), cap-5 (3) |
+| m3.3 live refresh | cap-2 (5) |
+| m4.1 packet and dispatch | cap-4 (1, 2) |
+| m4.2 dispatch guards | cap-4 (1) |
+| m4.3 liveness | cap-4 (3) |
+| m5.1 node evals | cap-5 (1) |
+| m5.2 evaluator context | cap-5 (4) |
+| m5.3 evaluate attempt | cap-5 (1, 2, 3) |
+| m6.1 advance | cap-5 (5), cap-6 (2, 4, 5) |
+| m6.2 retry packet | cap-6 (4) |
+| m6.3 record decision | cap-6 (1, 3) |
+| m3 criterion 4, m6 criterion 4 | cap-7 (1, 2) |
+
+Every execution leaf maps to at least one capability.
+
+## Gaps: capability criteria with no execution node
+
+- **cap-3 (2), restart.** No execution node names where records live or tests a restart.
+- **cap-4 (2), failed to start.** m4.1 records `attempt_started`. No node records a failed start.
+- **cap-6 (1), decide from the viewer.** m6.3 is a function. No node gives the viewer a way to record a decision. m3.2 only shows which nodes await one.
+- **cap-7 (3), reconstruct from the viewer alone.** No node.
+- **cap-7 (4), 10-minute setup.** No node.
+- **cap-5 (2), drift against why and invariants.** m5.3 grades criteria. Drift findings exist only in the uncommitted evaluator patch.
+
+## Decisions for Sab
+
+1. **Link mechanism.** Options: (a) this table only; (b) capability criteria
+   `node_ref` execution nodes, which gives each leaf two parents (an m-phase and
+   a capability); (c) a new schema field. Draft default: (a).
+2. **Phase parents.** Keep m1–m6 as phase parents of the leaves, or let the
+   capability nodes become the only parents. Draft default: keep them.
+3. **Location.** Capability nodes in `nodes/` beside the execution nodes, or in
+   their own directory. Draft default: undecided.
+4. **`[N]` values** in cap-2 (5), cap-4 (2, 3) and cap-6 (4).
+5. **Gaps above.** For each: add an execution node, add a criterion to an
+   existing one, or drop the capability criterion.
