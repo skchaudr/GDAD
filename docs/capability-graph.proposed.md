@@ -255,7 +255,7 @@ Every execution leaf maps to at least one capability.
 - **cap-7 (4), 10-minute setup.** No node.
 - **cap-5 (2), drift against why and invariants.** m5.3 grades criteria. Drift findings exist only in the uncommitted evaluator patch.
 
-## Decisions for Sab
+## Proposed Claude-Determined Decisions for Sab
 
 1. **Link mechanism.** Options: (a) this table only; (b) capability criteria
    `node_ref` execution nodes, which gives each leaf two parents (an m-phase and
@@ -267,3 +267,53 @@ Every execution leaf maps to at least one capability.
 4. **`[N]` values** in cap-2 (5), cap-4 (2, 3) and cap-6 (4).
 5. **Gaps above.** For each: add an execution node, add a criterion to an
    existing one, or drop the capability criterion.
+
+
+# Proposed Nodes So Far 
+
+1. Nodes
+│ nodes can be written and drafted without having to do so by hand for myself and agents alike, nodes are held to a deterministic (validator) and semantic (agent skill and written criteria) standard so that every viable node and unviable node are differentiable
+
+│ Optional is viable
+│ optional does not mean preferable/ideal
+
+This is first because every other node is about nodes.
+
+2. Evaluator
+│ An evaluator agent operates in an event-driven and heartbeat-driven dispatch schedule, investigating executor work at milestones and at executor completion, and proposes evals/tests when ready nodes exist and sit ready for dispatch.
+│
+│ The evaluator is my personal project-wide legibility into the intent and integrity of the project, therefore its findings and verdicts are accessible with minimal effort, and its return format is legible and understandable
+│
+│ Evaluator acceptance enables provisional passage onto the rest of the graph, evaluator not-passing enables retries of non-discarded work up to a certain limit as determined project by project.
+│
+│ Just like evaluator work is accessible to me, it ought to be accessible to executors, who ought to be able to search and query evaluator findings, and while working live are updated / pinged the moment an evaluator verdict is done.
+
+This sits after 1 because it acts on ready nodes and their milestones.
+
+3. Evaluation
+│ Evaluation is run in a highly efficient context-rot-resistant as a result of various deterministic tooling. Evaluation is required per node, and although some progress is better than no progress and the evaluator may not step in and own the executor's run, a non-working evaluator is the highest importance equal to the work being done itself, nodes do not dispatch if the evaluator is down until it is ready to evaluate again.
+│
+│ Because of its importance, there ought to be multiple mechanisms for evaluation, and on-demand evalution must be a functional trigger that can be invoked, as well as more than one schedule by which the evaluator can make it to completed nodes ready to evaluate
+
+This sits after 2 because it is about how the evaluator runs.
+
+4. Dispatch
+│ Drafted nodes that sit ready are allowed to be dispatched through approved mechanisms and contingent on evaluator-findings deeming the work provisionally acceptable. Nodes are dispatched with consideration to my personal inference budget; concurrency of many nodes across multiple projects should be possible, or work can be dispatched conservatively and carefully by me, by hand, or by agent assistance.
+│
+│ Both routes must have an interface that is operable by me and by me alone, if an agent is necessary to operate it, the interface is a failure.
+
+This sits after 2 and 3 because of "contingent on evaluator-findings" and "nodes do not dispatch if the evaluator is down".
+
+5. Legibility
+│ The GDAD tooling for project legibility involve a graph and node overview and receipts and documentation; I am aware of all nodes that are ready or are live-execution. GDAD does not own the executor lifecycle, but nodes cannot be executed in a black-box, there must be transparency in what node is being worked on and where it currently presides along its milestones.
+│
+│ The 2:2 approach for GDAD is one terminal CLI/TUI tool, and then one browser/desktop tool, one tool that centers text as the interface, and one tool that centers non-text (diagrams, rendered HTML, etc) as the interface.
+│
+│ They must share a common backend and not be two sources of truth.
+
+This sits after 4 because it covers "live-execution" and "what node is being worked on".
+
+6. Portable
+│ runs against any project repo on a new machine in under 10 minutes. That's the goal yes, and I think its totally reasonable
+
+This is last because it is about the whole tool.
