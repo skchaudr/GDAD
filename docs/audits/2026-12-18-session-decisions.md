@@ -21,3 +21,32 @@ FACT: Node 1 of the capability graph: Sab and agents can draft and revise nodes 
 FACT: Node state names do not matter. Two rules hold: an empty optional field is viable; optional does not mean preferable or ideal. GDAD works best when every optional field is filled.
 FACT: No GDAD node is dispatched through the full loop until the whole graph is drafted.
 FACT (correction, same day): Do NOT start building node 1 ahead of the others. Building nodes one at a time repeats GDDP's failure. Next step is planning all remaining capability nodes.
+FACT (clarification): Working on nodes is allowed. What is ruled out is building them one at a time ahead of planning the graph.
+
+### Sab's capability statements, 2026-12-20 (verbatim)
+
+> An evaluator agent operates in an event-driven and heartbeat-driven dispatch schedule, investigating executor work at milestones and at executor completion, and proposes evals/tests when ready nodes exist and sit ready for dispatch.
+>
+> The evaluator is my personal project-wide legibility into the intent and integrity of the project, therefore its findings and verdicts are accessible with minimal effort, and its return format is legible and understandable
+>
+> Evaluator acceptance enables provisional passage onto the rest of the graph, evaluator not-passing enables retries of non-discarded work up to a certain limit as determined project by project.
+>
+> Just like evaluator work is accessible to me, it ought to be accessible to executors, who ought to be able to search and query evaluator findings, and while working live are updated / pinged the moment an evaluator verdict is done.
+
+> Drafted nodes that sit ready are allowed to be dispatched through approved mechanisms and contingent on evaluator-findings deeming the work provisionally acceptable. Nodes are dispatched with consideration to my personal inference budget; concurrency of many nodes across multiple projects should be possible, or work can be dispatched conservatively and carefully by me, by hand, or by agent assistance.
+>
+> Both routes must have an interface that is operable by me and by me alone, if an agent is necessary to operate it, the interface is a failure.
+
+> Evaluation is run in a highly efficient context-rot-resistant as a result of various deterministic tooling. Evaluation is required per node, and although some progress is better than no progress and the evaluator may not step in and own the executor's run, a non-working evaluator is the highest importance equal to the work being done itself, nodes do not dispatch if the evaluator is down until it is ready to evaluate again.
+>
+> Because of its importance, there ought to be multiple mechanisms for evaluation, and on-demand evalution must be a functional trigger that can be invoked, as well as more than one schedule by which the evaluator can make it to completed nodes ready to evaluate
+
+> The GDAD tooling for project legibility involve a graph and node overview and receipts and documentation; I am aware of all nodes that are ready or are live-execution. GDAD does not own the executor lifecycle, but nodes cannot be executed in a black-box, there must be transparency in what node is being worked on and where it currently presides along its milestones.
+>
+> The 2:2 approach for GDAD is one terminal CLI/TUI tool, and then one browser/desktop tool, one tool that centers text as the interface, and one tool that centers non-text (diagrams, rendered HTML, etc) as the interface.
+>
+> They must share a common backend and not be two sources of truth.
+
+> [Portable: runs against any project repo on a new machine in under 10 minutes] That's the goal yes, and I think its totally reasonable
+
+FACT: Sab rejected the agent-drafted node "Intent holds while agents work" as unusable.
