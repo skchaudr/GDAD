@@ -50,3 +50,5 @@ FACT (clarification): Working on nodes is allowed. What is ruled out is building
 > [Portable: runs against any project repo on a new machine in under 10 minutes] That's the goal yes, and I think its totally reasonable
 
 FACT: Sab rejected the agent-drafted node "Intent holds while agents work" as unusable.
+
+FACT: The capability graph and the m1-m6 execution graph are "spiritually right". Sab's six drafted nodes (Nodes, Evaluator, Evaluation, Dispatch, Legibility, Portable; text in `docs/capability-graph.proposed.md` under "Proposed Nodes So Far") are almost certainly the actual nodes. They are not final. Finalizing them is the next big push.
