@@ -19,4 +19,5 @@ ASK: Sab reviews all GDAD nodes for intent and the Architecture Map. Decide the 
 
 FACT: Node 1 of the capability graph: Sab and agents can draft and revise nodes without editing YAML by hand. Every node is held to a deterministic standard (validator) and a semantic standard (agent skill plus written criteria), so viable and unviable nodes are distinguishable. Sab does not want a read-only CLI.
 FACT: Node state names do not matter. Two rules hold: an empty optional field is viable; optional does not mean preferable or ideal. GDAD works best when every optional field is filled.
-FACT: No GDAD node is dispatched through the full loop until the whole graph is drafted. Exception in kind, not in rule: work on node 1 starts now in part (code and tests by hand, some agent-assisted). Once the loop exists, node work does a capability pass and a polish/harden pass on node 1.
+FACT: No GDAD node is dispatched through the full loop until the whole graph is drafted.
+FACT (correction, same day): Do NOT start building node 1 ahead of the others. Building nodes one at a time repeats GDDP's failure. Next step is planning all remaining capability nodes.
