@@ -25,7 +25,7 @@ belong in their own documents, not in this constitution.
   and scope. A retry addresses findings against the same node definition; it
   does not rewrite the criteria to make the attempt pass.
 - Discovered out-of-scope work and proposed graph changes remain proposals until
-  authorized by a human. They do not silently become executable work.
+  authorized by a human.
 - Evidence may justify revising, splitting, replacing, or abandoning a node.
   Preserve the human's intent rather than treating the current node shape as
   an obligation to finish it unchanged.
