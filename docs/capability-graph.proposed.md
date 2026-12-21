@@ -286,6 +286,13 @@ This is first because every other node is about nodes.
 │
 │ Evaluator acceptance enables provisional passage onto the rest of the graph, evaluator not-passing enables retries of non-discarded work up to a certain limit as determined project by project.
 │
+│ Evaluator has the power to route provisionally passing and provisionally not passing with the requirement of citing the node and the project in simple plain English for each verdict.
+│
+│ a) in the scenario of provisionally passing, the next node(s) may be worked on
+│ b) in the scenario of provisionally not passing, a reason must be given that allows the executor to make the appropiate changes to resubmit and fulfill the node's acceptance criteria
+│ c) provisional nodes may be recommended by an evaluator when it determines that a node's acceptance criteria was fulfilled, but relative to the graph, project integrity/intent is at risk, in jeopardy, or simply unlikely. Provisional nodes, corrective nodes, or supplementary nodes, meant to fulfill project intent/integrity. Provisional nodes are utilized because identifiable shortcomings do not need to wait on a human draftig up another node vaguely later for a viable fix now.
+│ d) Only when it is undeniably unclear on what to do should there be a call to human and gating or holding until a decision can be made
+│
 │ Just like evaluator work is accessible to me, it ought to be accessible to executors, who ought to be able to search and query evaluator findings, and while working live are updated / pinged the moment an evaluator verdict is done.
 
 This sits after 1 because it acts on ready nodes and their milestones.
