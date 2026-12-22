@@ -10,7 +10,7 @@ A milestone is a named intermediate stop in the work a node represents. It answe
 
 It is:
 - **Authored upfront** — written when the node is defined, not generated at runtime
-- **Optional** — a small or simple node may have zero milestones
+- **Required** — every node has at least one, ideally up to one per acceptance criterion where applicable
 - **An intent statement** — written in plain language describing what should exist or be true at that stop
 - **A runtime trigger** — when the orchestration runtime detects the milestone condition is met, it fires the evaluator
 
@@ -33,7 +33,7 @@ acceptance_criteria:           # for the evaluator — pass/fail outcomes
     description: Invalid credentials show an error
   - id: ac-3
     description: Session persists on refresh
-milestones:                    # optional, zero to N, for runtime + progress visibility
+milestones:                    # required, at least one, for runtime + progress visibility
   - id: ms-1
     description: Auth module read, session handling mapped, route contract designed
   - id: ms-2
@@ -42,7 +42,7 @@ milestones:                    # optional, zero to N, for runtime + progress vis
     description: Session token generation wired, all unit tests written
 ```
 
-`milestones:` is optional. Omit it entirely for small nodes. Include as many as the work warrants — there is no fixed count requirement.
+`milestones:` is required, with at least one per node. Ideally, go up to one per acceptance criterion where applicable.
 
 ---
 
@@ -56,9 +56,9 @@ These are different fields for different audiences. Both live in the node YAML. 
 | **Written for** | The evaluator (pass/fail) | The runtime + human watching |
 | **When it matters** | At completion | Throughout the run |
 | **Form** | Outcome assertions | Intent statements |
-| **Required** | Yes | No |
+| **Required** | Yes | Yes, at least one |
 
-A node without milestones is valid. A node without acceptance criteria is not.
+A node without milestones is not valid. Neither is a node without acceptance criteria.
 
 ---
 
@@ -85,8 +85,6 @@ Each milestone maps to one tick on the live node card. The tick fills when the r
 [○] ms-3  Tests written
 [ ] final  All acceptance criteria confirmed
 ```
-
-For nodes with zero milestones, the tick row is omitted. The card shows activity state only (thinking / writing / stuck / dead).
 
 ---
 

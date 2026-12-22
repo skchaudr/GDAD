@@ -33,7 +33,7 @@ docs/observability/
 
 ### The Graph Is the Spec
 
-The milestone graph is a PRD fleshed out across nodes. Each capability node is a unit of authoring: it has an end vision, acceptance criteria, and optionally a set of milestones that stake out the expected path through the work. The orchestration runtime reads this and executes against it.
+The milestone graph is a PRD fleshed out across nodes. Each capability node is a unit of authoring: it has an end vision, acceptance criteria, and at least one milestone. Milestones stake out the expected path through the work. The orchestration runtime reads this and executes against it.
 
 ### Agents Are Oblivious
 
@@ -53,7 +53,7 @@ Everything visual is decoration on this join. One CSS class + one edge flag is a
 
 | Decision | Resolution |
 |---|---|
-| Progress ticks source | **Milestones authored into the node** (`milestones:` YAML field, optional, zero to N). See [`milestones.md`](./milestones.md). |
+| Progress ticks source | **Milestones authored into the node** (`milestones:` YAML field, required, at least one). See [`milestones.md`](./milestones.md). |
 | Evaluator cadence | **Three runs per node**: early, near-end, final. See [`evaluator-cadence.md`](./evaluator-cadence.md). |
 | Agent awareness of evaluator | **None.** The orchestration runtime owns evaluator dispatch. Agents are oblivious. |
 | Activity in node YAML | **Never.** Live state is a machine projection, never persisted to YAML. |
