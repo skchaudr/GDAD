@@ -52,3 +52,13 @@ FACT (clarification): Working on nodes is allowed. What is ruled out is building
 FACT: Sab rejected the agent-drafted node "Intent holds while agents work" as unusable.
 
 FACT: The capability graph and the m1-m6 execution graph are "spiritually right". Sab's six drafted nodes (Nodes, Evaluator, Evaluation, Dispatch, Legibility, Portable; text in `docs/capability-graph.proposed.md` under "Proposed Nodes So Far") are almost certainly the actual nodes. They are not final. Finalizing them is the next big push.
+
+## Corrective nodes and the journal (Sab, verbatim)
+
+On whether B waits, when A passes, B depends on A, and the evaluator recommends a corrective node for A:
+
+> I think it makes sense, B literally depends on A, A_corrective is not a fork or a branch from the graph, it is appended to its original path, so makes sense it would be connected
+
+On the journal, where a human accept is recorded:
+
+> Makes sense and the journall absolutely deserves a home in this graph, lets map out where once complete here

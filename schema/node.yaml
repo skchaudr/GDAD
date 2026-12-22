@@ -16,21 +16,22 @@ node:
 # Universal: the project name, then the node, e.g. gdad/m1.3-node-reader.
 # depends_on and node_ref use this same full id.
 
-# title
-#
-#
+# title (REQUIRED)
+# What the node is, in plain English, short enough to recognize in a graph.
 
 # why (OPTIONAL)
 # Explicit human intent for a specific slice of the graph. Should not be seen as in competition with acceptance criteria or milestones, simply just context.
 # The best argument for provisional nodes and proactive evaluation is when `why` and the current implementation do not match.
 
-# depends_on
-#
-#
+# depends_on (REQUIRED)
+# The ids of nodes that must be provisionally passing or accepted before this
+# node may be worked on. Write [] when there are none. Status is never written
+# here, it is derived.
 
-# scope
-#
-#
+# scope (REQUIRED)
+# WHAT this node covers, first and foremost. It may mention what is already
+# covered elsewhere or being saved for later, but it is not a list of
+# everything out of scope.
 
 # acceptance_criteria (REQUIRED)
 # The requirements that must be fulfilled for the node to be accepted.
@@ -40,9 +41,9 @@ node:
 # Unique within the node, e.g. "1". Cited from outside the node as
 # gdad/m1.3-node-reader#1.
 
-# acceptance_criteria.criterion
-#
-#
+# acceptance_criteria.criterion (REQUIRED)
+# One requirement, in plain English, stated so an evaluator can cite evidence
+# that it is met or not met.
 
 # acceptance_criteria.node_ref (OPTIONAL)
 # The id of another node. A criterion with a node_ref is an ordinary
