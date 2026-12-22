@@ -373,3 +373,39 @@ node:
     - "I have drafted a node through the CLI/TUI, and so has an agent."
     - "I have drafted a node through the GDAD graph viewer app."
 ```
+
+```yaml
+node:
+  id: gdad/journal
+  title: Journal
+  why:
+  depends_on: [gdad/nodes]
+  scope: >
+    The journal: an add-only log with a line for each dispatch, milestone
+    reached, executor completion, and decision of mine: accept, reject, defer,
+    or abandon.
+    The reader: works out each node's status from the nodes, the journal, and
+    the evaluator's receipts, using the latest attempt. The statuses are
+    waiting, ready, in flight, stalled, awaiting evaluation, provisional,
+    failed (retries apply), blocked (retries used up), needs you, accepted,
+    rejected, deferred, and abandoned.
+    The CLI/TUI, the graph viewer, dispatch, and the evaluator all use these
+    two, so none of them keeps its own record of status.
+    Build from docs/Derived Status Sandbox.html for the rules and
+    docs/Derived Status Reader.html for who writes which file. Where they
+    differ from this node, this node wins.
+  acceptance_criteria:
+    - id: "1"
+      criterion: "The journal records when a node was dispatched, which milestones it reached, when the executor finished, and whether I accepted, rejected, deferred, or abandoned it."
+    - id: "2"
+      criterion: "The journal is only ever added to, never edited."
+    - id: "3"
+      criterion: "A node's status is derived from the journal and the evaluator's receipts, never updated by hand."
+    - id: "4"
+      criterion: "Nothing is accepted until I actually accept it, and that acceptance is a line in the journal naming the receipt it answers."
+    - id: "5"
+      criterion: "Every node has exactly one status from the list in the scope."
+  milestones:
+    - "What a journal line contains is agreed."
+    - "A node's status can be derived from a journal and receipts."
+```
