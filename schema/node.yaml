@@ -12,9 +12,9 @@ node:
   milestones:
     - string
 
-# id
-# TBT: Local or universal ID - review Claude or Delta thread
-#
+# id (REQUIRED)
+# Universal: the project name, then the node, e.g. gdad/m1.3-node-reader.
+# depends_on and node_ref use this same full id.
 
 # title
 #
