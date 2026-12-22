@@ -27,6 +27,8 @@ node:
 # The ids of nodes that must be provisionally passing or accepted before this
 # node may be worked on. Write [] when there are none. Status is never written
 # here, it is derived.
+# Part of observability: when a node run is live, the GDAD graph viewer shows
+# where it sits in the graph and what it depends on.
 
 # scope (REQUIRED)
 # WHAT this node covers, first and foremost. It may mention what is already
@@ -52,3 +54,5 @@ node:
 
 # milestones (REQUIRED)
 # At least one, up to ideally one per acceptance criteria where applicable.
+# Part of observability: when a node run is live, the GDAD graph viewer shows
+# where it currently presides along its milestones.

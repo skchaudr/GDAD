@@ -324,6 +324,8 @@ This sits after 3 because it is about how the evaluator runs.
 This sits after 3 and 4 because of "contingent on evaluator-findings" and "nodes do not dispatch if the evaluator is down".
 
 6. Legibility
+│ The GDAD graph viewer is crucial to this project. When a node run is live, I can see in the viewer which node it is, what it depends on, and where it currently presides along its milestones. Capturing that is the purpose of milestones and depends_on, as part of the observability process.
+│
 │ The GDAD tooling for project legibility involve a graph and node overview and receipts and documentation; I am aware of all nodes that are ready or are live-execution. GDAD does not own the executor lifecycle, but nodes cannot be executed in a black-box, there must be transparency in what node is being worked on and where it currently presides along its milestones.
 │
 │ The 2:2 approach for GDAD is one terminal CLI/TUI tool, and then one browser/desktop tool, one tool that centers text as the interface, and one tool that centers non-text (diagrams, rendered HTML, etc) as the interface.
@@ -338,3 +340,36 @@ This sits after 5 because it covers "live-execution" and "what node is being wor
 │ runs against any project repo on a new machine in under 10 minutes. That's the goal yes, and I think its totally reasonable
 
 This is last because it is about the whole tool.
+
+# Nodes matched to the schema
+
+```yaml
+node:
+  id: gdad/nodes
+  title: Nodes
+  why: >
+    So that nodes are not drafted by hand by human or agent alike, that there
+    is a programmatic validator/"linter" for the node, and a standard by which
+    nodes can be held to, ensuring each node and each graph does not have to
+    reinvent proper node drafting. Nodes and subnodes can be made quickly and
+    seamlessly, and drafting is never the bottleneck for beginning work.
+  depends_on: []
+  scope: >
+    A "setup wizard" like process for drafting nodes and subnodes, in a robust
+    CLI/TUI and in the GDAD graph viewer app, a validator, and the written
+    standard with the agent skill that applies it.
+  acceptance_criteria:
+    - id: "1"
+      criterion: "Nodes and subnodes can be drafted through a \"setup wizard\" like process, in the CLI/TUI and in the GDAD graph viewer app, without having to do so by hand, for myself and agents alike."
+    - id: "2"
+      criterion: "Nodes are held to a deterministic (validator) and semantic (agent skill and written criteria) standard, so that every viable node and unviable node are differentiable."
+    - id: "3"
+      criterion: "Optional is viable: a node missing only optional fields is still a viable node. Optional does not mean preferable/ideal."
+    - id: "4"
+      criterion: "Nodes and subnodes can be made quickly and seamlessly, and drafting is never the bottleneck for beginning work."
+  milestones:
+    - "The written standard for a viable node is agreed."
+    - "The validator and the agent skill each tell a viable node from an unviable one."
+    - "I have drafted a node through the CLI/TUI, and so has an agent."
+    - "I have drafted a node through the GDAD graph viewer app."
+```
