@@ -9,6 +9,10 @@ The end result is that bad architecture and assumptions get built upon and never
 A separate CLAUDE.md will be made, but first and foremost, Claude memory is unreliable. It is the epitome of "a little information is dangerous" because it is just a big enough snapshot in time that it gives Claude confidence in its claims. 
 Claude memory is basically compaction-as-source-of-truth and like Hermes skills, is only as good as the capture itself (which is constantly misinterpreted). 
 
+3. Who writes something is ceremony; agreement on it is not. Before it is written, the text has to be presented and agreed, word for word, character for character. Once that is true, whoever writes it does not matter.
+
+Losing the spirit in favor of the letter becomes a fundamentalist interpretation, with the appropriate and predictable consequences of such.
+
 --- 
 
 # GDAD invariants

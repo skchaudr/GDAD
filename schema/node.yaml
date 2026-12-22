@@ -49,6 +49,5 @@ node:
 # criterion; its evidence is the referenced node's receipt. A referenced
 # node uses this same schema and the same lifecycle.
 
-# milestones
-#
-#
+# milestones (REQUIRED)
+# At least one, up to ideally one per acceptance criteria where applicable.
