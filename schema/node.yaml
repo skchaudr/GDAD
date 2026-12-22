@@ -32,13 +32,13 @@ node:
 #
 #
 
-# acceptance_criteria
-#
-#
+# acceptance_criteria (REQUIRED)
+# The requirements that must be fulfilled for the node to be accepted.
+# At least one. Meeting them all is not acceptance, only human review is.
 
-# acceptance_criteria.id
-#
-#
+# acceptance_criteria.id (REQUIRED)
+# Unique within the node, e.g. "1". Cited from outside the node as
+# gdad/m1.3-node-reader#1.
 
 # acceptance_criteria.criterion
 #

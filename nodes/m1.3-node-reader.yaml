@@ -8,6 +8,6 @@ node:
     references. This is a load-time check, not a dispatch decision.
   acceptance_criteria:
     - id: "1"
-      criterion: "When loading nodes/, NodeSchema and readNodes() ignore unfamiliar YAML fields, allow why to be optional, and if a file is unreadable, contains malformed YAML, or is missing required fields (id, title, scope, acceptance_criteria, at least one milestone), record a finding on that file without crashing or dropping the other nodes."
+      criterion: "When loading nodes/, NodeSchema and readNodes() ignore unfamiliar YAML fields, allow why to be optional, and if a file is unreadable, contains malformed YAML, or is missing required fields (id, title, depends_on, scope, acceptance_criteria, at least one milestone), record a finding on that file without crashing or dropping the other nodes."
   milestones:
     - "NodeSchema and readNodes() are pinned and validated at the boundary."
