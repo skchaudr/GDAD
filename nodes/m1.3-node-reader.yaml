@@ -3,11 +3,11 @@ node:
   title: NodeSchema and readNodes()
   depends_on: []
   scope: >
-    NodeSchema and readNodes(): tolerant YAML reader with a loud-failure floor
-    when criteria or milestones are missing, including support for
-    acceptance_criteria[].node_ref subnode references.
+    NodeSchema and readNodes(): load and validate node YAML files when the
+    graph is opened or refreshed, including acceptance_criteria[].node_ref
+    references. This is a load-time check, not a dispatch decision.
   acceptance_criteria:
     - id: "1"
-      criterion: "NodeSchema and readNodes() load and validate canonical node YAML files (why, depends_on, scope, acceptance_criteria with optional node_ref, milestones) tolerantly on unfamiliar fields while failing loudly with clear findings when a file is malformed or missing required criteria or milestones, without dropping valid peer nodes."
+      criterion: "When loading nodes/, NodeSchema and readNodes() ignore unfamiliar YAML fields, allow why and milestones to be optional, and if a file is unreadable, contains malformed YAML, or is missing required fields (id, title, scope, acceptance_criteria), record a finding on that file without crashing or dropping the other nodes."
   milestones:
     - "NodeSchema and readNodes() are pinned and validated at the boundary."

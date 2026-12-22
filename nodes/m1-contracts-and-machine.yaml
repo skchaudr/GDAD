@@ -6,8 +6,8 @@ node:
     Design patterns: Parse at the boundary (Zod), Discriminated unions, Schema
     versioning (v: 1), State machine (a missing arrow is an undecided case).
     Primary artifacts and functions: NodeSchema and readNodes() (tolerant YAML
-    reader with a loud-failure floor when criteria or milestones are missing,
-    including support for acceptance_criteria[].node_ref subnode references),
+    loading with per-file findings, optional milestones, and support for
+    acceptance_criteria[].node_ref subnode references),
     ExecutorResultSchema, ReceiptSchema, JournalEventSchema (strict, versioned
     JSON/JSONL contracts), and lifecycleMachine with its path iterator that
     generates the spec test suite.
