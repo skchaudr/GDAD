@@ -62,3 +62,5 @@ On whether B waits, when A passes, B depends on A, and the evaluator recommends 
 On the journal, where a human accept is recorded:
 
 > Makes sense and the journall absolutely deserves a home in this graph, lets map out where once complete here
+
+FACT: There are now seven nodes, in order: Nodes, Journal, Evaluator, Evaluation, Dispatch, Legibility, Portable. Sab agreed to the Journal text, the accept/reject line in Legibility (works in both the terminal CLI/TUI and the GUI), and the corrective-node waiting line in Evaluator. This narrows the ruling above: later nodes wait on a corrective node only if they would have to be redone, or if that is unclear.

@@ -279,7 +279,16 @@ Every execution leaf maps to at least one capability.
 
 This is first because every other node is about nodes.
 
-2. Evaluator
+2. Journal
+│ The journal is the one record of what happened to a node: when it was dispatched, which milestones it reached, and whether I accepted or rejected it. It is only ever added to, never edited.
+│
+│ Nobody updates a node's status by hand. Status is derived from the journal and the evaluator's receipts.
+│
+│ Nothing is accepted until I actually accept it, and that acceptance is a line in the journal.
+
+This sits after 1 because it records what happens to nodes, and every node after it writes to it or reads from it.
+
+3. Evaluator
 │ An evaluator agent operates in an event-driven and heartbeat-driven dispatch schedule, investigating executor work at milestones and at executor completion, and proposes evals/tests when ready nodes exist and sit ready for dispatch.
 │
 │ The evaluator is my personal project-wide legibility into the intent and integrity of the project, therefore its findings and verdicts are accessible with minimal effort, and its return format is legible and understandable
@@ -291,36 +300,41 @@ This is first because every other node is about nodes.
 │ a) in the scenario of provisionally passing, the next node(s) may be worked on
 │ b) in the scenario of provisionally not passing, a reason must be given that allows the executor to make the appropiate changes to resubmit and fulfill the node's acceptance criteria
 │ c) provisional nodes may be recommended by an evaluator when it determines that a node's acceptance criteria was fulfilled, but relative to the graph, project integrity/intent is at risk, in jeopardy, or simply unlikely. Provisional nodes, corrective nodes, or supplementary nodes, meant to fulfill project intent/integrity. Provisional nodes are utilized because identifiable shortcomings do not need to wait on a human draftig up another node vaguely later for a viable fix now.
+│
+│ When the evaluator recommends a corrective node, it says in plain English whether the nodes after it should wait. They wait if they would have to be redone once the correction lands, or if that is unclear. Otherwise they carry on, and the corrective node still has to be finished before the graph is done.
+│
 │ d) Only when it is undeniably unclear on what to do should there be a call to human and gating or holding until a decision can be made
 │
 │ Just like evaluator work is accessible to me, it ought to be accessible to executors, who ought to be able to search and query evaluator findings, and while working live are updated / pinged the moment an evaluator verdict is done.
 
-This sits after 1 because it acts on ready nodes and their milestones.
+This sits after 1 and 2 because it acts on ready nodes and their milestones.
 
-3. Evaluation
+4. Evaluation
 │ Evaluation is run in a highly efficient context-rot-resistant as a result of various deterministic tooling. Evaluation is required per node, and although some progress is better than no progress and the evaluator may not step in and own the executor's run, a non-working evaluator is the highest importance equal to the work being done itself, nodes do not dispatch if the evaluator is down until it is ready to evaluate again.
 │
 │ Because of its importance, there ought to be multiple mechanisms for evaluation, and on-demand evalution must be a functional trigger that can be invoked, as well as more than one schedule by which the evaluator can make it to completed nodes ready to evaluate
 
-This sits after 2 because it is about how the evaluator runs.
+This sits after 3 because it is about how the evaluator runs.
 
-4. Dispatch
+5. Dispatch
 │ Drafted nodes that sit ready are allowed to be dispatched through approved mechanisms and contingent on evaluator-findings deeming the work provisionally acceptable. Nodes are dispatched with consideration to my personal inference budget; concurrency of many nodes across multiple projects should be possible, or work can be dispatched conservatively and carefully by me, by hand, or by agent assistance.
 │
 │ Both routes must have an interface that is operable by me and by me alone, if an agent is necessary to operate it, the interface is a failure.
 
-This sits after 2 and 3 because of "contingent on evaluator-findings" and "nodes do not dispatch if the evaluator is down".
+This sits after 3 and 4 because of "contingent on evaluator-findings" and "nodes do not dispatch if the evaluator is down".
 
-5. Legibility
+6. Legibility
 │ The GDAD tooling for project legibility involve a graph and node overview and receipts and documentation; I am aware of all nodes that are ready or are live-execution. GDAD does not own the executor lifecycle, but nodes cannot be executed in a black-box, there must be transparency in what node is being worked on and where it currently presides along its milestones.
 │
 │ The 2:2 approach for GDAD is one terminal CLI/TUI tool, and then one browser/desktop tool, one tool that centers text as the interface, and one tool that centers non-text (diagrams, rendered HTML, etc) as the interface.
 │
 │ They must share a common backend and not be two sources of truth.
+│
+│ I can accept or reject a node from either tool, and doing so is what writes it to the journal.
 
-This sits after 4 because it covers "live-execution" and "what node is being worked on".
+This sits after 5 because it covers "live-execution" and "what node is being worked on".
 
-6. Portable
+7. Portable
 │ runs against any project repo on a new machine in under 10 minutes. That's the goal yes, and I think its totally reasonable
 
 This is last because it is about the whole tool.
