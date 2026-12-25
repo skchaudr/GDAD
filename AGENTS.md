@@ -110,3 +110,16 @@ Losing the spirit in favor of the letter becomes a fundamentalist interpretation
 }
 ```
 ```
+
+## Project memory
+
+Before acting on plan state, ownership, rules or what's next, query `.mygraph/objects.jsonl`: every commit and tracked file at HEAD, one JSON object per line, rebuilt by a git hook after each commit. Filter by field first.
+
+```bash
+f() { jq -r "select($1) | \"\(.evidence[0].ref): \(.summary[:200])\"" .mygraph/objects.jsonl; }
+f '.meta.path=="docs/invariants/invariants.md"'    # the sections of a file
+f '((.meta.path//"")|startswith("nodes/")) and (.summary|contains("- m1-contracts-and-machine"))'    # nodes that depend on a node
+f '.meta.kind=="commit" and any(.affects.files[]; .path=="schema/node.yaml")'    # a file's history
+```
+
+`current` only means the file is still at HEAD, not that it is still true. Open `evidence[0].ref` before acting on it.
