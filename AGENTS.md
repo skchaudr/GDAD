@@ -109,7 +109,6 @@ Losing the spirit in favor of the letter becomes a fundamentalist interpretation
   ]
 }
 ```
-```
 
 ## Project memory
 
