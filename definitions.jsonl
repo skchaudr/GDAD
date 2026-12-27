@@ -1,0 +1,17 @@
+{"term": "GDAD", "scope": "/", "means": "A project-legibility tool that states intent as a graph and evaluates work against it", "status": "current", "source": "docs/GDAD-TERMINOLOGY.md"}
+{"term": "GDDP", "scope": "/", "means": "The retired first version of GDAD", "status": "current", "source": "README.md"}
+{"term": "graph", "scope": "/", "means": "The set of nodes and dependencies that states what the project is meant to be", "status": "current", "source": "docs/GDAD-TERMINOLOGY.md"}
+{"term": "node", "scope": "/", "means": "A piece of intended work, written as YAML", "status": "current", "source": "schema/node.yaml"}
+{"term": "subnode", "scope": "/", "means": "A node that another node's acceptance criterion points to", "status": "current", "source": "docs/subnodes-are-just-nodes.md"}
+{"term": "provisional node", "scope": "/", "means": "A node with the evaluator's approval but not yet the human's", "status": "current", "source": "docs/capability-graph.proposed.md"}
+{"term": "corrective node", "scope": "/", "means": "A provisional node the evaluator proposes to fill a gap in the graph", "status": "current", "source": "docs/capability-graph.proposed.md"}
+{"term": "accepted node", "scope": "/", "means": "A node the human has signed off", "status": "current", "source": "docs/invariants/invariants.md"}
+{"term": "milestone", "scope": "/", "means": "A checkpoint inside a node", "status": "current", "source": "docs/observability/milestones.md"}
+{"term": "executor", "scope": "/", "means": "An agent assigned to do a node's work", "status": "current", "source": "docs/invariants/invariants.md"}
+{"term": "evaluator", "scope": "/", "means": "An independent agent that judges a node's work against the project's intent", "status": "current", "source": "docs/invariants/invariants.md"}
+{"term": "graph integrity", "scope": "/", "means": "The state where all the nodes together still express the project's intent", "status": "current", "source": "docs/invariants/invariants.md"}
+{"term": "drift", "scope": "/", "means": "A gap between the work and the intent, possible even with every criterion met", "status": "current", "source": "docs/capability-graph.proposed.md"}
+{"term": "verdict", "scope": "/", "means": "The evaluator's judgment of one attempt", "status": "current", "source": "docs/capability-graph.proposed.md"}
+{"term": "receipt", "scope": "/", "means": "A file holding one verdict", "status": "current", "source": "docs/capability-graph.proposed.md"}
+{"term": "journal", "scope": "/", "means": "An add-only log of what happened to each node", "status": "current", "source": "docs/capability-graph.proposed.md"}
+{"term": "status", "scope": "/", "means": "A node's current state, derived from the journal and receipts", "status": "current", "source": "docs/capability-graph.proposed.md"}
