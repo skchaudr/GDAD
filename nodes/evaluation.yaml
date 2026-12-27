@@ -1,0 +1,8 @@
+node:
+  id: gdad/evaluation
+  title: Evaluation
+  why:
+  depends_on: [gdad/evaluator]
+  scope:
+  acceptance_criteria:
+  milestones:

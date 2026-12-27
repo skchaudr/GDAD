@@ -1,0 +1,8 @@
+node:
+  id: gdad/journal
+  title: Journal
+  why:
+  depends_on: [gdad/nodes]
+  scope:
+  acceptance_criteria:
+  milestones:

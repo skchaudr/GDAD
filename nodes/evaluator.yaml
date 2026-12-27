@@ -1,0 +1,8 @@
+node:
+  id: gdad/evaluator
+  title: Evaluator
+  why:
+  depends_on: [gdad/journal]
+  scope:
+  acceptance_criteria:
+  milestones:

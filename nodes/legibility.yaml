@@ -1,0 +1,8 @@
+node:
+  id: gdad/legibility
+  title: Legibility
+  why:
+  depends_on: [gdad/dispatch]
+  scope:
+  acceptance_criteria:
+  milestones:
