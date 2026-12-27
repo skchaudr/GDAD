@@ -13,3 +13,7 @@ __pycache__/
 
 # archived files: kept on disk, out of the tree; tag archive/pre-archive-2026-10-12 has them
 archive/
+
+# scratch: kept on disk, never committed
+*.proposed.md
+*.proposed.patch

@@ -51,7 +51,7 @@ FACT (clarification): Working on nodes is allowed. What is ruled out is building
 
 FACT: Sab rejected the agent-drafted node "Intent holds while agents work" as unusable.
 
-FACT: The capability graph and the m1-m6 execution graph are "spiritually right". Sab's six drafted nodes (Nodes, Evaluator, Evaluation, Dispatch, Legibility, Portable; text in `docs/capability-graph.proposed.md` under "Proposed Nodes So Far") are almost certainly the actual nodes. They are not final. Finalizing them is the next big push.
+FACT: The capability graph and the m1-m6 execution graph are "spiritually right". Sab's six drafted nodes (Nodes, Evaluator, Evaluation, Dispatch, Legibility, Portable; now in `nodes/`) are almost certainly the actual nodes. They are not final. Finalizing them is the next big push.
 
 ## Corrective nodes and the journal (Sab, verbatim)
 
@@ -79,4 +79,4 @@ FACT: The evaluator judges a node at two levels. Sab, verbatim:
 FACT: A node that damages the graph is provisionally not passing, however good it is locally. A corrective node is for when the node is fine but shows that something else is missing.
 FACT: Corrective nodes are provisional nodes. Provisional nodes get worked on and completed; none joins the graph until the human accepts it.
 FACT: The evaluator can read the executor's transcript as evidence.
-STATE: The evaluator's return fields are not pinned yet (`nodes/m1.2-strict-records.yaml`).
+STATE: The evaluator's return fields are not pinned yet.

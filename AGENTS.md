@@ -110,6 +110,15 @@ Losing the spirit in favor of the letter becomes a fundamentalist interpretation
 }
 ```
 
+## Definitions
+
+`definitions.jsonl` says what this project's words mean and how they relate, one line per term and scope.
+
+- Unsure what a word means here? Check first: `rg -i '"term":"provisional node"' definitions.jsonl`. The line whose scope is the closest folder wins; `/` covers the whole repo.
+- `relations` holds how a term connects to others, as [verb, term, condition].
+- Use a defined word as it is. Do not repeat its definition in nodes or docs.
+- Not there, or the meaning changed? Propose the line to Sab, and write it once agreed. Never add a second line for the same term and scope.
+
 ## Project memory
 
 Before acting on plan state, ownership, rules or what's next, query `.mygraph/objects.jsonl`: every commit and tracked file at HEAD, one JSON object per line, rebuilt by a git hook after each commit. Filter by field first.
@@ -117,7 +126,7 @@ Before acting on plan state, ownership, rules or what's next, query `.mygraph/ob
 ```bash
 f() { jq -r "select($1) | \"\(.evidence[0].ref): \(.summary[:200])\"" .mygraph/objects.jsonl; }
 f '.meta.path=="docs/observability/milestones.md"'    # the sections of a file
-f '((.meta.path//"")|startswith("nodes/")) and (.summary|contains("- m1-contracts-and-machine"))'    # nodes that depend on a node
+f '((.meta.path//"")|startswith("nodes/")) and (.summary|test("depends_on:[^\\]]*gdad/evaluator"))'    # nodes that depend on a node
 f '.meta.kind=="commit" and any(.affects.files[]; .path=="schema/node.yaml")'    # a file's history
 ```
 

@@ -1,17 +1,17 @@
-{"term":"GDAD","scope":"/","means":"A project-legibility tool that states intent as a graph and evaluates work against it","status":"current","source":"AGENTS.md"}
+{"term":"GDAD","scope":"/","means":"A project-legibility tool that states intent as a graph and evaluates work against it","status":"current","source":"AGENTS.md","relations":[["owns","project legibility"],["owns","evaluation"]]}
 {"term":"GDDP","scope":"/","means":"The retired first version of GDAD","status":"current","source":"README.md"}
-{"term":"graph","scope":"/","means":"The set of nodes and dependencies that states what the project is meant to be","status":"current","source":"AGENTS.md"}
-{"term":"node","scope":"/","means":"A piece of intended work, written as YAML","status":"current","source":"schema/node.yaml"}
+{"term":"graph","scope":"/","means":"The set of nodes and dependencies that states what the project is meant to be","status":"current","source":"AGENTS.md","relations":[["has its intent owned by","the human"]]}
+{"term":"node","scope":"/","means":"A piece of intended work, written as YAML","status":"current","source":"schema/node.yaml","relations":[["depends on","node"],["has","acceptance criteria"],["has","milestone"],["is accepted only by","the human"]]}
 {"term":"subnode","scope":"/","means":"A node that another node's acceptance criterion points to","status":"current","source":"schema/node.yaml"}
-{"term":"provisional node","scope":"/","means":"A node with the evaluator's approval but not yet the human's","status":"current","source":"docs/capability-graph.proposed.md"}
-{"term":"corrective node","scope":"/","means":"A provisional node the evaluator proposes to fill a gap in the graph","status":"current","source":"docs/capability-graph.proposed.md"}
+{"term":"provisional node","scope":"/","means":"A node with the evaluator's approval but not yet the human's","status":"current","source":"docs/audits/2026-12-18-session-decisions.md"}
+{"term":"corrective node","scope":"/","means":"A provisional node the evaluator proposes to fill a gap in the graph","status":"current","source":"docs/audits/2026-12-18-session-decisions.md"}
 {"term":"accepted node","scope":"/","means":"A node the human has signed off","status":"current","source":"AGENTS.md"}
-{"term":"milestone","scope":"/","means":"A checkpoint inside a node","status":"current","source":"docs/observability/milestones.md"}
-{"term":"executor","scope":"/","means":"An agent assigned to do a node's work","status":"current","source":"AGENTS.md"}
-{"term":"evaluator","scope":"/","means":"An independent agent that judges a node's work against the project's intent","status":"current","source":"AGENTS.md"}
+{"term":"milestone","scope":"/","means":"A checkpoint inside a node","status":"current","source":"docs/observability/milestones.md","relations":[["triggers","evaluator","mid-run"]]}
+{"term":"executor","scope":"/","means":"An agent assigned to do a node's work","status":"current","source":"AGENTS.md","relations":[["owns","execution"]]}
+{"term":"evaluator","scope":"/","means":"An independent agent that judges a node's work against the project's intent","status":"current","source":"AGENTS.md","relations":[["judges","node","against its acceptance criteria and why"],["judges","node","against the rest of the graph"],["protects","graph integrity"]]}
 {"term":"graph integrity","scope":"/","means":"The state where all the nodes together still express the project's intent","status":"current","source":"AGENTS.md"}
-{"term":"drift","scope":"/","means":"A gap between the work and the intent, possible even with every criterion met","status":"current","source":"docs/capability-graph.proposed.md"}
-{"term":"verdict","scope":"/","means":"The evaluator's judgment of one attempt","status":"current","source":"docs/capability-graph.proposed.md"}
-{"term":"receipt","scope":"/","means":"A file holding one verdict","status":"current","source":"docs/capability-graph.proposed.md"}
-{"term":"journal","scope":"/","means":"An add-only log of what happened to each node","status":"current","source":"docs/capability-graph.proposed.md"}
-{"term":"status","scope":"/","means":"A node's current state, derived from the journal and receipts","status":"current","source":"docs/capability-graph.proposed.md"}
+{"term":"drift","scope":"/","means":"A gap between the work and the intent, possible even with every criterion met","status":"current","source":"AGENTS.md"}
+{"term":"verdict","scope":"/","means":"The evaluator's judgment of one attempt","status":"current","source":"AGENTS.md","relations":[["unlocks","node","when the nodes it depends on are provisionally passing"],["does not pass","node","when it damages graph integrity, however good it is locally"]]}
+{"term":"receipt","scope":"/","means":"A file holding one verdict","status":"current","source":"docs/Derived Status Reader.html"}
+{"term":"journal","scope":"/","means":"An add-only log of what happened to each node","status":"current","source":"docs/Derived Status Reader.html"}
+{"term":"status","scope":"/","means":"A node's current state, derived from the journal and receipts","status":"current","source":"docs/Derived Status Reader.html"}
