@@ -3,6 +3,19 @@ node:
   title: Journal
   why:
   depends_on: [gdad/nodes]
-  scope:
+  scope: >
+    The journal: an add-only log with a line for each dispatch, milestone
+    reached, executor completion, and decision a person makes: accept, reject,
+    defer, or abandon.
+    The reader: works out each node's status from the nodes, the journal, and
+    the evaluator's receipts, using the latest attempt. The statuses are
+    waiting, ready, in flight, stalled, awaiting evaluation, provisional,
+    failed (retries apply), blocked (retries used up), needs you, accepted,
+    rejected, deferred, and abandoned.
+    The CLI/TUI, the graph viewer, dispatch, and the evaluator all use these
+    two, so none of them keeps its own record of status.
+    Build from docs/Derived Status Sandbox.html for the rules and
+    docs/Derived Status Reader.html for who writes which file. Where they
+    differ from this node, this node wins.
   acceptance_criteria:
   milestones:
