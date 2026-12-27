@@ -9,7 +9,7 @@ provided.
 
 This account concerns GDAD. Its relationship to MyGraph is unresolved here; this
 file does not replace or amend MyGraph's root product contract.
-See [the terminology index](GDAD-TERMINOLOGY.md).
+See [the definitions](../definitions.jsonl).
 
 ## The motivating experience: useful progress while the human is away
 

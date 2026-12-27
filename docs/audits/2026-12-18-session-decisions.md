@@ -64,3 +64,19 @@ On the journal, where a human accept is recorded:
 > Makes sense and the journall absolutely deserves a home in this graph, lets map out where once complete here
 
 FACT: There are now seven nodes, in order: Nodes, Journal, Evaluator, Evaluation, Dispatch, Legibility, Portable. Sab agreed to the Journal text, the accept/reject line in Legibility (works in both the terminal CLI/TUI and the GUI), and the corrective-node waiting line in Evaluator. This narrows the ruling above: later nodes wait on a corrective node only if they would have to be redone, or if that is unclear.
+
+## 2026-12-26 and 27
+
+FACT: What GDAD's words mean is agreed and lives in `definitions.jsonl`. It replaces `GDAD-TERMINOLOGY.md`. The invariants live in `AGENTS.md` only.
+FACT: The evaluator judges a node at two levels. Sab, verbatim:
+
+> at the node level, it is evaluating against the acceptance criteria, the why, and it may use explicit project docs as context ie project-brief or README if allowed
+>
+> but secondly, it judges the node through the *scope* (a good word too, better than the others) of the rest of the graph!
+>
+> A node could be locally passing and locally stellar, but its presence in the rest of the graph is actually destructive, it threatens the integrity of the graph by allowing that node to exist as is *even* if at a local level its great.
+
+FACT: A node that damages the graph is provisionally not passing, however good it is locally. A corrective node is for when the node is fine but shows that something else is missing.
+FACT: Corrective nodes are provisional nodes. Provisional nodes get worked on and completed; none joins the graph until the human accepts it.
+FACT: The evaluator can read the executor's transcript as evidence.
+STATE: The evaluator's return fields are not pinned yet (`nodes/m1.2-strict-records.yaml`).

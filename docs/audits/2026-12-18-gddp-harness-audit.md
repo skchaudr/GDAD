@@ -235,7 +235,7 @@ Bugs that came back more than once:
   - SHA binding of receipt to attempt: present and good (admission.py:99-119; orchestrator.py:167-187). It binds `evaluated_commit_sha` to `merge_commit_sha` after the fact. It does not bind the node definition version.
 
 ## 8. Conflicts with GDAD invariants
-GDAD text: docs/invariants/invariants.md at /Users/sab-mini/repos/GDAD.
+GDAD text: AGENTS.md at /Users/sab-mini/repos/GDAD.
 
 A. Deterministic result gates the model. Orchestrator.py:190-198 skips the semantic lane when any criterion fails, any constraint is violated, or a dep is not complete. Decision rows 1-3 then decide without any model judgment (decision_engine.py:224-234, 331-364). Conflicts with invariant 3 bullet 4 ("must not substitute for, suppress, or preempt independent evaluation ... including failures", invariants.md:42-44) and with the patch m5.1 criterion 3. Note the integrity lane still runs (orchestrator.py:77-94), so a fully skipped evaluation does not occur on this path. [V]
 

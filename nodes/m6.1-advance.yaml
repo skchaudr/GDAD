@@ -14,6 +14,6 @@ node:
     - id: "1"
       criterion: "advance() owns the runtime loop transition: when an executor result lands, it invokes the evaluator at that commit SHA, records the resulting receipt, re-runs derive(), and either feeds milestone findings to the active run, dispatches a retry, or dispatches newly unlocked frontier nodes."
     - id: "2"
-      criterion: "When a receipt carries a proposed corrective node in its corrective-node slot, advance() surfaces it as a provisional proposal for Sab in the viewer rather than silently mutating the canonical graph or auto-dispatching it (Invariant 2)."
+      criterion: "When a receipt carries a proposed corrective node in its corrective-node slot, advance() surfaces it as a provisional node for Sab in the viewer: it can be worked on and completed, but joins the canonical graph only after Sab accepts it (Invariant 2)."
   milestones:
     - "advance() drives one practice node end to end from executor result through evaluator receipt, derive() state transition, frontier release, and viewer update."

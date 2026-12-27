@@ -116,7 +116,7 @@ Before acting on plan state, ownership, rules or what's next, query `.mygraph/ob
 
 ```bash
 f() { jq -r "select($1) | \"\(.evidence[0].ref): \(.summary[:200])\"" .mygraph/objects.jsonl; }
-f '.meta.path=="docs/invariants/invariants.md"'    # the sections of a file
+f '.meta.path=="docs/observability/milestones.md"'    # the sections of a file
 f '((.meta.path//"")|startswith("nodes/")) and (.summary|contains("- m1-contracts-and-machine"))'    # nodes that depend on a node
 f '.meta.kind=="commit" and any(.affects.files[]; .path=="schema/node.yaml")'    # a file's history
 ```

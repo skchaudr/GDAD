@@ -2,7 +2,7 @@
 
 What GDDP got wrong about observability, with the evidence. This is the reason
 GDAD exists as a daily tool rather than a rebuild of the runtime. Read with
-[origins](GDAD-ORIGINS.md) and invariant 8 in [the invariants](invariants/invariants.md).
+[origins](GDAD-ORIGINS.md) and invariant 8 in [the invariants](../AGENTS.md).
 
 ## The failure in one sentence
 
