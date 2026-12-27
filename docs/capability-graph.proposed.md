@@ -189,7 +189,7 @@ node:
     - id: "4"
       criterion: "A failed attempt either retries with the evaluator's findings, up to [N] attempts, or waits for me with the reason visible."
     - id: "5"
-      criterion: "A corrective node is provisional: it can be worked on and completed, but joins the graph only after I accept it."
+      criterion: "A corrective node is a provisional node."
   milestones:
     - "A provisional pass unlocks a dependent, and my rejection pulls it back."
     - "A failed attempt retries with findings and stops at the cap."
