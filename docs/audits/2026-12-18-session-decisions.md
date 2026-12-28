@@ -100,3 +100,13 @@ FACT: The evaluator records that it received something, separately from judging 
 FACT: If Sab rejects a proposed eval, the evaluator can propose again until it reviews the first milestone. This belongs in Evaluator.
 FACT: Lists of what must be true go in acceptance criteria, not in scope.
 STATE: Journal is complete in `nodes/2-journal.yaml`, except `why`, which is Sab's.
+
+## 2026-12-28: Evaluator (Sab, verbatim)
+
+On the line "The evaluator is my personal project-wide legibility...": "Its a good line, but the focus seems to be on the latter two points I would add":
+
+> The evalutor is an agent with a custom harness, it runs in an event driven architecture, where nodes drafted, milestones hit, and executors completing nodes all trigger it to run with the only the most necessary context. With the right instructions, and the right access to the nodes, graph, project, and the executors own session transcript (plus any of its subagents), it acts as an semantic intent auditor, a drift detection alarm, and a project integrity code reviewer (but if it had to be only one, semantic intent and drift detection matter more, thankfully we do not have to choose and the two are intertwined).
+>
+> Its tooling is constrained to what it needs to succesfully audit, understand, and evaluate work; this may mean web tooling, research documentation, code intelligence tools, various domain documentation, or runtime tooling to verify genuine outcomes and project behaviors.
+>
+> The data contract details from human intent -> node -> executor -> evaluator -> human review, where the evaluator where returns a verdict; the evaluators output must be legible and accessible. Every minute the evaluator's verdicts are completed, available, but not accessible or legible by a human or executor alike is considered downtime for GDAD.
