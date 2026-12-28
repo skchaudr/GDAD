@@ -110,3 +110,7 @@ On the line "The evaluator is my personal project-wide legibility...": "Its a go
 > Its tooling is constrained to what it needs to succesfully audit, understand, and evaluate work; this may mean web tooling, research documentation, code intelligence tools, various domain documentation, or runtime tooling to verify genuine outcomes and project behaviors.
 >
 > The data contract details from human intent -> node -> executor -> evaluator -> human review, where the evaluator where returns a verdict; the evaluators output must be legible and accessible. Every minute the evaluator's verdicts are completed, available, but not accessible or legible by a human or executor alike is considered downtime for GDAD.
+
+## 2026-12-28: Evaluation, what a test result is worth (Sab, verbatim)
+
+> a node could fail all of its tests, and still preserve intent and project integrity, and provisionally be worth building ontopp of. Tests can pass, and the node could violate intent or break project integrity. Failed checks are only as valuable as what was actually being checked and how it holds up to the acceptance criteria and "why."
