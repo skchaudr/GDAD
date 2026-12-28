@@ -114,3 +114,23 @@ On the line "The evaluator is my personal project-wide legibility...": "Its a go
 ## 2026-12-28: Evaluation, what a test result is worth (Sab, verbatim)
 
 > a node could fail all of its tests, and still preserve intent and project integrity, and provisionally be worth building ontopp of. Tests can pass, and the node could violate intent or break project integrity. Failed checks are only as valuable as what was actually being checked and how it holds up to the acceptance criteria and "why."
+
+## 2026-12-28: operable, legible, accessible, portable (Sab, verbatim)
+
+On the Dispatch line "operable by me and by me alone":
+
+> The newer standard is that someone with no experience building this could operate it on a fresh machine, within 10 minutes, they can clone the repo, provide an API key, an LLM sub, a local model (we can hold off on that for now but should be viable), and working with an agent, could draft nodes and dispatch nodes interactively or non-interactively, begin receiving evaluations, and start accepting or reviewing nodes based on that entire loop, etc
+
+On Legibility:
+
+> There are terms getting mixed up here
+>
+> Legible, Portable (this might be the weak node), Accessible, and Operable
+>
+> The end to end pipeline has to be operable
+>
+> The evaluators verdicts and evaluations have to be legible
+>
+> All of it needs to be accessible
+>
+> And finally, being portable ensures all of the above stays true but also enabbles multi machine usage like I can easily go to my other machine and get up and running in no time, for GDDP it was the opposite, it was so difficult to get started on a new machine
