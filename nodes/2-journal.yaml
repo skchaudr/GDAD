@@ -24,7 +24,12 @@ node:
     - id: "6"
       criterion: "The journal is only ever added to, never edited."
     - id: "7"
-      criterion: "A node's status is derived from the journal and the evaluator's receipts, never updated by hand."
+      criterion: |
+        A node's status is derived from the journal and the evaluator's receipts, never updated by hand.
+
+        Which attempt counts: "For each node, look at its latest attempt only. Recent always wins, the same way your latest commit is what's checked out." (Derived Status Sandbox, "The rules the reader follows")
+
+        How the read function behaves: "It takes the files in, returns an answer, and writes nothing. [...] Same files in, same answer out, every time." (Derived Status Sandbox, "The whole reader is this function")
     - id: "8"
       criterion: "At any moment, a node has exactly one status: waiting (something it depends on is not provisional or accepted yet), ready (it can be worked on), in flight (an executor is working on it), awaiting evaluation (submitted, no verdict yet), provisional (passed evaluation, not yet accepted by a person), failed (judged and did not pass), blocked (something outside the work is in the way and a person has to clear it, with the reason), or accepted, rejected, deferred, or abandoned (a person's decision)."
     - id: "9"
