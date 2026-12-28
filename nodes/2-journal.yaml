@@ -5,8 +5,8 @@ node:
   depends_on: [gdad/nodes]
   scope: >
     The journal: an add-only log with a line for each dispatch, milestone
-    reached, executor completion, and decision a person makes: accept, reject,
-    defer, or abandon.
+    reached, milestone evaluation, executor completion, completion evaluation,
+    and decision a person makes: accept, reject, defer, or abandon.
     The reader: works out each node's status from the nodes, the journal, and
     the evaluator's receipts, using the latest attempt. The statuses are
     waiting, ready, in flight, stalled, awaiting evaluation, provisional,
@@ -18,4 +18,8 @@ node:
     docs/Derived Status Reader.html for who writes which file. Where they
     differ from this node, this node wins.
   acceptance_criteria:
+    - id: "1"
+      criterion: "The journal records when a node was dispatched, when each milestone was reached and evaluated, when the executor finished, when the completed node was evaluated, and when a person accepted, rejected, deferred, or abandoned it. Each evaluation line names its receipt."
+    - id: "6"
+      criterion: "A milestone evaluation never makes a node provisional. Only the evaluation at executor completion can."
   milestones:
