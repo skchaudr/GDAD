@@ -20,6 +20,12 @@ node:
   acceptance_criteria:
     - id: "1"
       criterion: "The journal records when a node was dispatched, when each milestone was reached and evaluated, when the executor finished, when the completed node was evaluated, and when a person accepted, rejected, deferred, or abandoned it. Each evaluation line names its receipt."
+    - id: "2"
+      criterion: "The journal is only ever added to, never edited."
+    - id: "3"
+      criterion: "A node's status is derived from the journal and the evaluator's receipts, never updated by hand."
+    - id: "4"
+      criterion: "Nothing is accepted until a person actually accepts it, and that acceptance is a line in the journal naming the receipt it answers."
     - id: "6"
       criterion: "A milestone evaluation never makes a node provisional. Only the evaluation at executor completion can."
   milestones:
