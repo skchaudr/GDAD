@@ -4,14 +4,9 @@ node:
   why:
   depends_on: [gdad/nodes]
   scope: >
-    The journal: an add-only log with a line for each dispatch, milestone
-    reached, milestone evaluation, executor completion, completion evaluation,
-    and decision a person makes: accept, reject, defer, or abandon.
+    The journal: an add-only log that follows a node through its whole life.
     The reader: works out each node's status from the nodes, the journal, and
-    the evaluator's receipts, using the latest attempt. The statuses are
-    waiting, ready, in flight, stalled, awaiting evaluation, provisional,
-    failed (retries apply), blocked (retries used up), needs you, accepted,
-    rejected, deferred, and abandoned.
+    the evaluator's receipts, using the latest attempt.
     The CLI/TUI, the graph viewer, dispatch, and the evaluator all use these
     two, so none of them keeps its own record of status.
     Build from docs/Derived Status Sandbox.html for the rules and
@@ -19,13 +14,26 @@ node:
     differ from this node, this node wins.
   acceptance_criteria:
     - id: "1"
-      criterion: "The journal records when a node was dispatched, when each milestone was reached and evaluated, when the executor finished, when the completed node was evaluated, and when a person accepted, rejected, deferred, or abandoned it. Each evaluation line names its receipt."
+      criterion: "Before work begins, the journal gets a line when: the node is drafted, the evaluator receives it, the evaluator reviews it, the evaluator proposes evals, and a person puts each eval in a bucket (part of the node, evaluator only, or rejected)."
     - id: "2"
-      criterion: "The journal is only ever added to, never edited."
+      criterion: "During work, the journal gets a line when: the node is dispatched or selected and the executor begins, a milestone is reached (reported by the executor or automatic), the evaluator receives the milestone, the evaluator evaluates it, the evaluator pings the executor or chooses not to, and the executor receives the verdict."
     - id: "3"
-      criterion: "A node's status is derived from the journal and the evaluator's receipts, never updated by hand."
+      criterion: "After work, the journal gets a line when: the executor submits the node, the evaluator receives the submission, the evaluation is running, the evaluation completes, the executor receives the verdict, a retry begins, and a person accepts, rejects, defers, or abandons the node."
     - id: "4"
-      criterion: "Nothing is accepted until a person actually accepts it, and that acceptance is a line in the journal naming the receipt it answers."
+      criterion: "At any point, the journal gets a line when: a blocker is hit, an evaluation does not finish, the evaluator recommends a node, the evaluator goes down, and the evaluator is ready again."
+    - id: "5"
+      criterion: "Every line has the time, the node and attempt it belongs to if there is one, and the receipt if there is one."
     - id: "6"
+      criterion: "The journal is only ever added to, never edited."
+    - id: "7"
+      criterion: "A node's status is derived from the journal and the evaluator's receipts, never updated by hand."
+    - id: "8"
+      criterion: "At any moment, a node has exactly one status: waiting (something it depends on is not provisional or accepted yet), ready (it can be worked on), in flight (an executor is working on it), awaiting evaluation (submitted, no verdict yet), provisional (passed evaluation, not yet accepted by a person), failed (judged and did not pass), blocked (something outside the work is in the way and a person has to clear it, with the reason), or accepted, rejected, deferred, or abandoned (a person's decision)."
+    - id: "9"
       criterion: "A milestone evaluation never makes a node provisional. Only the evaluation at executor completion can."
+    - id: "10"
+      criterion: "Nothing is accepted until a person actually accepts it, and that acceptance is a line in the journal naming the receipt it answers."
   milestones:
+    - "One node goes from drafted to accepted, and every step along the way is a line in the journal."
+    - "At every step of that run, the status the reader gives matches what actually happened to the node."
+    - "The same holds when things go wrong: a failed attempt and its retry, a blocked node, a rejection, and an abandoned node."
