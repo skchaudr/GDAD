@@ -80,3 +80,13 @@ FACT: A node that damages the graph is provisionally not passing, however good i
 FACT: Corrective nodes are provisional nodes. Provisional nodes get worked on and completed; none joins the graph until the human accepts it.
 FACT: The evaluator can read the executor's transcript as evidence.
 STATE: The evaluator's return fields are not pinned yet.
+
+## 2026-12-28: the executor's interface into GDAD (Sab, verbatim)
+
+> a huge mistake made in GDDP was executor lifecycle ownership, and as a result, the entre thing was in a blackbox
+>
+> If I was using Claude Code interactively, and GDAD ran via an MCP/CLI, like, so much of the project would have been made more legible to me
+>
+> I could see "Oh okay, a node is being dispatched/selected by the executor, the executor (me and claude code interactively) have begin working on it, milestone 1 is done, so we report it via the tool, oh we received the executor ping via say a hook or a file in gdad / .gdad under the node (recall my preference for each node is its own folder for gdad), the they caught a foundational issue in our milestone progress, so lets continue to completion and ensure its fixed, ok we now use another GDAD tool to submit the node, and the evaluator is now running, the CLI/MCP is showing us the evaluators run because transparency goes bothways, the evaluator returned a failing result! Lets see what it said in the node folder...oh easy enough fix.." you get the idea
+>
+> The process of receiving evaluator verdict, and then submitting again, passing, and then using the tool to checkout the next node...So somewhere or eventually we need to make it clear, the executors have to have an interface into GDAD as much as I do from the oppoosite side
