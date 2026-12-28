@@ -3,15 +3,13 @@ node:
   title: Journal
   why:
   depends_on: [gdad/nodes]
-  scope: >
-    The journal: an add-only log that follows a node through its whole life.
-    The reader: works out each node's status from the nodes, the journal, and
-    the evaluator's receipts, using the latest attempt.
-    The CLI/TUI, the graph viewer, dispatch, and the evaluator all use these
-    two, so none of them keeps its own record of status.
-    Build from docs/Derived Status Sandbox.html for the rules and
-    docs/Derived Status Reader.html for who writes which file. Where they
-    differ from this node, this node wins.
+  scope: |
+    Build three things:
+    1. The journal: a log file on disk that records what happens to nodes.
+    2. A way to write to it: one function that adds a line to the journal.
+    3. A way to read it: one function that takes a node and returns its
+       current status, worked out from the journal and the evaluator's
+       receipts.
   acceptance_criteria:
     - id: "1"
       criterion: "Before work begins, the journal gets a line when: the node is drafted, the evaluator receives it, the evaluator reviews it, the evaluator proposes evals, and a person puts each eval in a bucket (part of the node, evaluator only, or rejected)."
