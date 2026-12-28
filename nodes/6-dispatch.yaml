@@ -2,7 +2,7 @@ node:
   id: gdad/dispatch
   title: Dispatch
   why:
-  depends_on: [gdad/evaluation]
+  depends_on: [gdad/executor-interface]
   scope:
   acceptance_criteria:
   milestones:
