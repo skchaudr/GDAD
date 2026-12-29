@@ -2,7 +2,7 @@ node:
   id: gdad/portable
   title: Portable
   why:
-  depends_on: [gdad/legibility]
+  depends_on: [gdad/interfaces]
   scope:
   acceptance_criteria:
   milestones:

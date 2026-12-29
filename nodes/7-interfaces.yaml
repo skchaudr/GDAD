@@ -1,6 +1,6 @@
 node:
-  id: gdad/legibility
-  title: Legibility
+  id: gdad/interfaces
+  title: Interfaces
   why:
   depends_on: [gdad/dispatch]
   scope:

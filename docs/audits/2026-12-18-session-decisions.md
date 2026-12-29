@@ -134,3 +134,13 @@ On Legibility:
 > All of it needs to be accessible
 >
 > And finally, being portable ensures all of the above stays true but also enabbles multi machine usage like I can easily go to my other machine and get up and running in no time, for GDDP it was the opposite, it was so difficult to get started on a new machine
+
+## 2026-12-29: Interfaces, Portable, Dispatch
+
+FACT: The Legibility node is now Interfaces (`gdad/interfaces`). It builds the CLI/TUI and the graph viewer. Legible verdicts are a requirement of Evaluator.
+FACT: Portable is the test of the whole project: someone new, on a fresh machine, goes from cloning the repo to accepting or reviewing a node.
+FACT: Dispatch covers only sending out nodes, interactively or non-interactively. The "by me alone" line is replaced by the newer standard above.
+FACT: An agent can help with any step, and a person can do every step without one.
+FACT: What the 10 minutes covers. Sab, verbatim:
+
+> 10 mins => clone/install, configure hooks, configure LLM/providers, and becoming familiar with either the TUI or the browser view --> within 10 mins they can begin drafting their first node and dispatching is the goal
