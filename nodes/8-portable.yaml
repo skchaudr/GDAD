@@ -1,8 +1,27 @@
 node:
   id: gdad/portable
   title: Portable
-  why:
+  why: >
+    Being portable ensures all of the above [operable, legible, accessible]
+    stays true but also enables multi machine usage, like I can easily go to my
+    other machine and get up and running in no time. For GDDP it was the
+    opposite, it was so difficult to get started on a new machine.
   depends_on: [gdad/interfaces]
-  scope:
+  scope: |
+    Build three things:
+    1. An install command.
+    2. A setup step that configures the hooks and the LLM provider.
+    3. A short getting-started guide to the TUI and the browser view.
   acceptance_criteria:
+    - id: "1"
+      criterion: "Within 10 minutes, someone who has never used GDAD, on a machine that has never run it, can clone and install it, configure the hooks and an LLM provider, find their way around the TUI or the browser view, and begin drafting their first node."
+    - id: "2"
+      criterion: "That same person can then dispatch the node, receive its evaluation, and accept or reject it, using only the guide and the tools."
+    - id: "3"
+      criterion: "Setup works with an API key or an LLM subscription. The provider is a config setting, so a local model can be added later."
+    - id: "4"
+      criterion: "A person can bring their own agent and work on a node with it through GDAD. Whatever one of them does in GDAD, the other can see, and the person never has to carry information between GDAD and the agent, in either direction. Every step can still be done without an agent."
   milestones:
+    - "GDAD runs on a machine other than the one it was built on."
+    - "A timed first setup reached drafting a node in under 10 minutes."
+    - "Someone new took a node from draft to accepted or rejected."

@@ -150,3 +150,6 @@ FACT: What the 10 minutes covers. Sab, verbatim:
 > I think I discussed the idea of bringing their agent, could they work on GDAD and *feel* like their agent was part of GDAD
 >
 > That is the goal, rather than the agent is lost or treated as separate from the human experience
+FACT: Agents do not propose a `why`. Sab: "it defeats the point to give me it based on words I didn't directly say".
+FACT: The journal does not have to be shared between machines. Sab: "who is to say it cant be machine per machine?" Portable does not require it.
+STATE: Portable is complete in `nodes/8-portable.yaml`.
