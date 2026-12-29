@@ -144,3 +144,9 @@ FACT: An agent can help with any step, and a person can do every step without on
 FACT: What the 10 minutes covers. Sab, verbatim:
 
 > 10 mins => clone/install, configure hooks, configure LLM/providers, and becoming familiar with either the TUI or the browser view --> within 10 mins they can begin drafting their first node and dispatching is the goal
+
+## 2026-12-29: bringing your own agent (Sab, verbatim)
+
+> I think I discussed the idea of bringing their agent, could they work on GDAD and *feel* like their agent was part of GDAD
+>
+> That is the goal, rather than the agent is lost or treated as separate from the human experience
